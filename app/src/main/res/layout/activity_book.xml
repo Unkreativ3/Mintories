@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:orientation="vertical"
+    android:paddingBottom="16dp">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="16dp"
+        android:minHeight="64dp"
+        android:background="@color/primary"
+        app:titleTextColor="#DFE5EB"/>
+
+    <TextView
+        android:id="@+id/txtTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Fotobuch"
+        android:textSize="24sp" />
+
+    <TextView
+        android:id="@+id/txtEmptyPhotos"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Noch keine Bilder vorhanden"
+        android:textSize="18sp"
+        android:visibility="gone"/>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/photosRecycler"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"/>
+
+    <LinearLayout
+        android:id="@+id/layoutAddButtons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnAddPhotos"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:text="Bilder hinzufügen"
+            android:minHeight="48dp"
+            android:textSize="14sp"
+            android:backgroundTint="@color/secondary"
+            android:textColor="@color/textPrimary"/>
+
+        <Button
+            android:id="@+id/btnAddChapter"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:text="Kapitel erstellen"
+            android:minHeight="48dp"
+            android:textSize="14sp"
+            android:backgroundTint="@color/secondary"
+            android:textColor="@color/textPrimary"/>
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btnDeleteSelected"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Ausgewählte löschen"
+        android:minHeight="48dp"
+        android:textSize="16sp"
+        android:backgroundTint="@color/secondary"
+        android:textColor="@color/textPrimary"/>
+
+
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp">
+
+        <Button
+            android:id="@+id/btnFavoriteSelected"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:text="Als Favorit markieren"
+            android:backgroundTint="@color/secondary"
+            android:textColor="@color/textPrimary"
+            android:visibility="gone"/>
+
+        <Button
+            android:id="@+id/btnUnfavoriteSelected"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:text="Favorit entfernen"
+            android:backgroundTint="@color/secondary"
+            android:textColor="@color/textPrimary"
+            android:visibility="gone"/>
+
+        <Button
+            android:id="@+id/btnSetCover"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:text="Als Cover"
+            android:backgroundTint="@color/secondary"
+            android:textColor="@color/textPrimary"
+            android:visibility="gone"/>
+
+        <Button
+            android:id="@+id/btnAssignChapter"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:text="Zu Kapitel"
+            android:backgroundTint="@color/secondary"
+            android:textColor="@color/textPrimary"
+            android:visibility="gone"/>
+
+    </LinearLayout>
+
+</LinearLayout>

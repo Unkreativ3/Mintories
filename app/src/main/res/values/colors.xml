@@ -1,0 +1,14 @@
+<resources>
+
+    <!-- Markenfarben -->
+    <color name="primary">#0B6B5B</color>
+    <color name="secondary">#45EDD0</color>
+
+    <!-- Light Mode -->
+    <color name="background">#F0F5F4</color>
+
+    <!-- Texte -->
+    <color name="textPrimary">#021714</color>
+    <color name="textSecondary">#64748B</color>
+
+</resources>

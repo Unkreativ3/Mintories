@@ -1,0 +1,25 @@
+package com.example.photobook.model;
+
+import androidx.room.Entity;
+import androidx.room.PrimaryKey;
+
+@Entity
+public class Chapter {
+
+    @PrimaryKey(autoGenerate = true)
+    public long id;
+
+    public long photoBookId;
+
+    public String title;
+
+    public String subtitle;
+
+    public String notes;
+
+    public Long coverPhotoId;
+
+    public int position;
+
+    public long createdAt;
+}
