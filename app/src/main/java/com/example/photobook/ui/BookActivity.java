@@ -18,18 +18,18 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.room.Room;
 
 import com.example.photobook.R;
 import com.example.photobook.adapter.BookDetailAdapter;
-import com.example.photobook.data.AppDatabase;
 import com.example.photobook.model.BookItem;
 import com.example.photobook.model.Chapter;
 import com.example.photobook.model.Photo;
 import com.example.photobook.model.PhotoBook;
+import com.example.photobook.viewmodel.BookViewModel;
 import com.example.photobook.widget.PhotoBookWidgetProvider;
 import com.google.android.material.appbar.MaterialToolbar;
 
@@ -38,10 +38,8 @@ import java.util.List;
 
 public class BookActivity extends AppCompatActivity {
 
-    private AppDatabase db;
     private long bookId;
     private RecyclerView photosRecycler;
-    private Button btnAddPhotos;
     private Button btnAddChapter;
     private View layoutAddButtons;
     private TextView txtTitle;
@@ -53,11 +51,13 @@ public class BookActivity extends AppCompatActivity {
     private Button btnSetCover;
     private Button btnAssignChapter;
 
+    private BookViewModel viewModel;
+
     private final ActivityResultLauncher<PickVisualMediaRequest> picker =
             registerForActivityResult(
                     new ActivityResultContracts.PickMultipleVisualMedia(),
                     uris -> {
-                        List<Photo> existingPhotos = db.photoDao().getPhotos(bookId);
+                        List<Photo> existingPhotos = viewModel.getRepository().getPhotos(bookId);
                         int nextPosition = existingPhotos.size();
 
                         for (Uri uri : uris) {
@@ -74,9 +74,9 @@ public class BookActivity extends AppCompatActivity {
                             photo.uri = uri.toString();
                             photo.position = nextPosition++;
 
-                            db.photoDao().insert(photo);
+                            viewModel.getRepository().insertPhoto(photo);
                         }
-                        loadPhotos();
+                        viewModel.loadItems();
                         updateWidgets();
                     });
 
@@ -95,21 +95,12 @@ public class BookActivity extends AppCompatActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
 
         bookId = getIntent().getLongExtra("bookId", -1);
+        String searchQuery = getIntent().getStringExtra("searchQuery");
 
         txtTitle = findViewById(R.id.txtTitle);
-
-        db = Room.databaseBuilder(
-                        getApplicationContext(),
-                        AppDatabase.class,
-                        "photobook-db"
-                )
-                .fallbackToDestructiveMigration()
-                .allowMainThreadQueries()
-                .build();
-
         txtEmptyPhotos = findViewById(R.id.txtEmptyPhotos);
         photosRecycler = findViewById(R.id.photosRecycler);
-        btnAddPhotos = findViewById(R.id.btnAddPhotos);
+        Button btnAddPhotos = findViewById(R.id.btnAddPhotos);
         btnAddChapter = findViewById(R.id.btnAddChapter);
         layoutAddButtons = findViewById(R.id.layoutAddButtons);
         btnFavoriteSelected = findViewById(R.id.btnFavoriteSelected);
@@ -123,6 +114,58 @@ public class BookActivity extends AppCompatActivity {
             btnAssignChapter.setVisibility(View.GONE);
         }
 
+        viewModel = new ViewModelProvider(this).get(BookViewModel.class);
+        viewModel.init(bookId, searchQuery);
+
+        long targetChapterId = getIntent().getLongExtra("targetChapterId", -1);
+
+        viewModel.getItemsLiveData().observe(this, items -> {
+            if (items == null || items.isEmpty()) {
+                txtEmptyPhotos.setVisibility(View.VISIBLE);
+                photosRecycler.setVisibility(View.GONE);
+            } else {
+                txtEmptyPhotos.setVisibility(View.GONE);
+                photosRecycler.setVisibility(View.VISIBLE);
+            }
+
+            adapter = new BookDetailAdapter(
+                    this,
+                    items,
+                    viewModel.getRepository().getDatabase(),
+                    new BookDetailAdapter.OnChapterActionListener() {
+                        @Override
+                        public void onEdit(Chapter chapter) {
+                            showEditChapterDialog(chapter);
+                        }
+
+                        @Override
+                        public void onDelete(Chapter chapter) {
+                            showDeleteChapterDialog(chapter);
+                        }
+
+                        @Override
+                        public void onToggleExpand(Chapter chapter) {
+                            viewModel.toggleChapterExpand(chapter);
+                        }
+                    },
+                    this::updateActionButtons
+            );
+
+            photosRecycler.setAdapter(adapter);
+            updateActionButtons();
+
+            if (targetChapterId != -1 && items != null) {
+                for (int i = 0; i < items.size(); i++) {
+                    BookItem item = items.get(i);
+                    if (item.type == BookItem.TYPE_CHAPTER_HEADER && item.chapter != null && item.chapter.id == targetChapterId) {
+                        final int scrollPos = i;
+                        photosRecycler.post(() -> photosRecycler.scrollToPosition(scrollPos));
+                        break;
+                    }
+                }
+            }
+        });
+
         btnAddPhotos.setOnClickListener(v -> picker.launch(
                 new PickVisualMediaRequest.Builder()
                         .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
@@ -135,10 +178,10 @@ public class BookActivity extends AppCompatActivity {
             List<Photo> selected = adapter.getSelectedPhotos();
             for (Photo photo : selected) {
                 photo.favorite = true;
-                db.photoDao().update(photo);
+                viewModel.getRepository().updatePhoto(photo);
             }
             adapter.clearSelection();
-            loadPhotos();
+            viewModel.loadItems();
             updateWidgets();
         });
 
@@ -146,10 +189,10 @@ public class BookActivity extends AppCompatActivity {
             List<Photo> selected = adapter.getSelectedPhotos();
             for (Photo photo : selected) {
                 photo.favorite = false;
-                db.photoDao().update(photo);
+                viewModel.getRepository().updatePhoto(photo);
             }
             adapter.clearSelection();
-            loadPhotos();
+            viewModel.loadItems();
             updateWidgets();
         });
 
@@ -162,10 +205,10 @@ public class BookActivity extends AppCompatActivity {
                     .setMessage(selected.size() + " Bilder wirklich löschen?")
                     .setPositiveButton("Ja", (d, which) -> {
                         for (Photo p : selected) {
-                            db.photoDao().delete(p);
+                            viewModel.getRepository().deletePhoto(p);
                         }
                         adapter.clearSelection();
-                        loadPhotos();
+                        viewModel.loadItems();
                         updateWidgets();
                     })
                     .setNegativeButton("Nein", null)
@@ -217,80 +260,13 @@ public class BookActivity extends AppCompatActivity {
         if (bookId == -1) {
             txtTitle.setText("Favoriten");
         } else {
-            PhotoBook book = db.photoBookDao().getBook(bookId);
+            PhotoBook book = viewModel.getRepository().getBook(bookId);
             if (book != null) {
                 txtTitle.setText(book.name);
             }
         }
 
-        loadPhotos();
         updateWidgets();
-    }
-
-    private void loadPhotos() {
-        List<BookItem> items = new ArrayList<>();
-
-        if (bookId == -1) {
-            List<Photo> favorites = db.photoDao().getFavorites();
-            for (Photo p : favorites) {
-                items.add(new BookItem(p));
-            }
-        } else {
-            List<Chapter> chapters = db.chapterDao().getChapters(bookId);
-            List<Photo> allPhotos = db.photoDao().getPhotos(bookId);
-
-            for (Chapter chapter : chapters) {
-                items.add(new BookItem(chapter));
-                for (Photo p : allPhotos) {
-                    if (p.chapterId != null && p.chapterId == chapter.id) {
-                        items.add(new BookItem(p));
-                    }
-                }
-            }
-
-            // Unassigned photos
-            boolean headerAdded = false;
-            for (Photo p : allPhotos) {
-                if (p.chapterId == null) {
-                    if (!chapters.isEmpty() && !headerAdded) {
-                        Chapter defaultChapter = new Chapter();
-                        defaultChapter.title = "Weitere Bilder";
-                        items.add(new BookItem(defaultChapter));
-                        headerAdded = true;
-                    }
-                    items.add(new BookItem(p));
-                }
-            }
-        }
-
-        if (items.isEmpty()) {
-            txtEmptyPhotos.setVisibility(View.VISIBLE);
-            photosRecycler.setVisibility(View.GONE);
-        } else {
-            txtEmptyPhotos.setVisibility(View.GONE);
-            photosRecycler.setVisibility(View.VISIBLE);
-        }
-
-        adapter = new BookDetailAdapter(
-                this,
-                items,
-                db,
-                new BookDetailAdapter.OnChapterActionListener() {
-                    @Override
-                    public void onEdit(Chapter chapter) {
-                        showEditChapterDialog(chapter);
-                    }
-
-                    @Override
-                    public void onDelete(Chapter chapter) {
-                        showDeleteChapterDialog(chapter);
-                    }
-                },
-                this::updateActionButtons
-        );
-
-        photosRecycler.setAdapter(adapter);
-        updateActionButtons();
     }
 
     private void showAddChapterDialog() {
@@ -309,25 +285,16 @@ public class BookActivity extends AppCompatActivity {
                         return;
                     }
 
-                    Chapter chapter = new Chapter();
-                    chapter.photoBookId = bookId;
-                    chapter.title = title;
-                    chapter.subtitle = editSubtitle.getText().toString().trim();
-                    chapter.notes = editNotes.getText().toString().trim();
-                    chapter.createdAt = System.currentTimeMillis();
-
-                    List<Chapter> existing = db.chapterDao().getChapters(bookId);
-                    chapter.position = existing.size();
-
-                    db.chapterDao().insert(chapter);
-                    loadPhotos();
+                    String subtitle = editSubtitle.getText().toString().trim();
+                    String notes = editNotes.getText().toString().trim();
+                    viewModel.createChapter(title, subtitle, notes);
                 })
                 .setNegativeButton("Abbrechen", null)
                 .show();
     }
 
     private void showEditChapterDialog(Chapter chapter) {
-        if (chapter.id == 0) return; // Ignore pseudo header
+        if (chapter.id == 0) return;
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_chapter, null);
         EditText editTitle = dialogView.findViewById(R.id.editChapterTitle);
         EditText editSubtitle = dialogView.findViewById(R.id.editChapterSubtitle);
@@ -351,8 +318,7 @@ public class BookActivity extends AppCompatActivity {
                     chapter.subtitle = editSubtitle.getText().toString().trim();
                     chapter.notes = editNotes.getText().toString().trim();
 
-                    db.chapterDao().update(chapter);
-                    loadPhotos();
+                    viewModel.updateChapter(chapter);
                 })
                 .setNegativeButton("Abbrechen", null)
                 .show();
@@ -363,17 +329,7 @@ public class BookActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("Kapitel löschen")
                 .setMessage("Möchtest du das Kapitel '" + chapter.title + "' wirklich löschen?")
-                .setPositiveButton("Löschen", (dialog, which) -> {
-                    List<Photo> photos = db.photoDao().getPhotos(bookId);
-                    for (Photo p : photos) {
-                        if (p.chapterId != null && p.chapterId == chapter.id) {
-                            p.chapterId = null;
-                            db.photoDao().update(p);
-                        }
-                    }
-                    db.chapterDao().delete(chapter);
-                    loadPhotos();
-                })
+                .setPositiveButton("Löschen", (dialog, which) -> viewModel.deleteChapter(chapter))
                 .setNegativeButton("Abbrechen", null)
                 .show();
     }
@@ -382,7 +338,7 @@ public class BookActivity extends AppCompatActivity {
         List<Photo> selected = adapter.getSelectedPhotos();
         if (selected.isEmpty()) return;
 
-        List<Chapter> chapters = db.chapterDao().getChapters(bookId);
+        List<Chapter> chapters = viewModel.getRepository().getChapters(bookId);
         if (chapters.isEmpty()) {
             Toast.makeText(this, "Bitte erst ein Kapitel erstellen", Toast.LENGTH_SHORT).show();
             return;
@@ -400,10 +356,10 @@ public class BookActivity extends AppCompatActivity {
                     Long targetChapterId = (which == 0) ? null : chapters.get(which - 1).id;
                     for (Photo p : selected) {
                         p.chapterId = targetChapterId;
-                        db.photoDao().update(p);
+                        viewModel.getRepository().updatePhoto(p);
                     }
                     adapter.clearSelection();
-                    loadPhotos();
+                    viewModel.loadItems();
                 })
                 .show();
     }
@@ -416,13 +372,25 @@ public class BookActivity extends AppCompatActivity {
         }
 
         Photo photo = selected.get(0);
-        List<Chapter> chapters = db.chapterDao().getChapters(bookId);
+        List<Chapter> chapters = viewModel.getRepository().getChapters(bookId);
 
         List<String> options = new ArrayList<>();
         options.add("Als Fotobuch-Cover");
-        for (Chapter c : chapters) {
-            options.add("Als Cover für Kapitel: " + c.title);
+
+        Chapter assignedChapter = null;
+        if (photo.chapterId != null && photo.chapterId != 0) {
+            assignedChapter = viewModel.getRepository().getChapter(photo.chapterId);
         }
+
+        if (assignedChapter != null) {
+            options.add("Als Cover für Kapitel '" + assignedChapter.title + "'");
+        } else {
+            for (Chapter c : chapters) {
+                options.add("Als Cover für Kapitel '" + c.title + "'");
+            }
+        }
+
+        final Chapter finalAssignedChapter = assignedChapter;
 
         new AlertDialog.Builder(this)
                 .setTitle("Cover festlegen")
@@ -434,19 +402,19 @@ public class BookActivity extends AppCompatActivity {
                                     .putLong("favoriteCoverPhotoId", photo.id)
                                     .apply();
                         } else {
-                            PhotoBook book = db.photoBookDao().getBook(bookId);
+                            PhotoBook book = viewModel.getRepository().getBook(bookId);
                             if (book != null) {
                                 book.coverPhotoId = photo.id;
-                                db.photoBookDao().update(book);
+                                viewModel.getRepository().updateBook(book);
                             }
                         }
                     } else {
-                        Chapter targetChapter = chapters.get(which - 1);
+                        Chapter targetChapter = (finalAssignedChapter != null) ? finalAssignedChapter : chapters.get(which - 1);
                         targetChapter.coverPhotoId = photo.id;
-                        db.chapterDao().update(targetChapter);
+                        viewModel.getRepository().updateChapter(targetChapter);
                     }
                     adapter.clearSelection();
-                    loadPhotos();
+                    viewModel.loadItems();
                     updateWidgets();
                     Toast.makeText(this, "Coverbild gespeichert", Toast.LENGTH_SHORT).show();
                 })
@@ -460,7 +428,7 @@ public class BookActivity extends AppCompatActivity {
         for (BookItem item : currentItems) {
             if (item.type == BookItem.TYPE_PHOTO && item.photo != null) {
                 item.photo.position = pos++;
-                db.photoDao().update(item.photo);
+                viewModel.getRepository().updatePhoto(item.photo);
             }
         }
         updateWidgets();

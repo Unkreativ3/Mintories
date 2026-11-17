@@ -2,43 +2,56 @@ package com.example.photobook.adapter;
 
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
 import android.widget.ImageView;
+import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.example.photobook.R;
+import com.example.photobook.data.AppDatabase;
+import com.example.photobook.model.Chapter;
 import com.example.photobook.model.Photo;
 import com.example.photobook.model.PhotoBook;
 import com.example.photobook.ui.BookActivity;
-import com.example.photobook.data.AppDatabase;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-public class BookAdapter
-        extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
+public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
 
     public interface OnBookActionListener {
-
         void onRename(PhotoBook book);
-
         void onDelete(PhotoBook book);
     }
+
+    private static class SearchMatchItem {
+        long chapterId;
+        String displayText;
+
+        SearchMatchItem(long chapterId, String displayText) {
+            this.chapterId = chapterId;
+            this.displayText = displayText;
+        }
+    }
+
     private final Context context;
     private final List<PhotoBook> books;
-
     private final AppDatabase db;
-
     private final OnBookActionListener actionListener;
+
+    private String currentSearchQuery = "";
 
     public BookAdapter(
             Context context,
@@ -52,193 +65,198 @@ public class BookAdapter
         this.actionListener = actionListener;
     }
 
+    public void setSearchQuery(String query) {
+        this.currentSearchQuery = (query != null) ? query.trim().toLowerCase(Locale.GERMANY) : "";
+        notifyDataSetChanged();
+    }
+
+    @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(
-            ViewGroup parent,
-            int viewType
-    ) {
-
-        View view =
-                LayoutInflater.from(context)
-                        .inflate(
-                                R.layout.item_book,
-                                parent,
-                                false
-                        );
-
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(context).inflate(R.layout.item_book, parent, false);
         return new ViewHolder(view);
     }
 
     @Override
-    public void onBindViewHolder(
-            ViewHolder holder,
-            int position
-    ) {
-
-        PhotoBook book =
-                books.get(position);
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        PhotoBook book = books.get(position);
 
         holder.txtBookName.setText(book.name);
 
+        int count = (book.id == -1) ? db.photoDao().getFavoriteCount() : db.photoDao().getPhotoCount(book.id);
+        holder.txtPhotoCount.setText(count + " Bilder");
+
         Photo cover = null;
 
-        if(book.id == -1) {
+        if (count > 0) {
+            if (book.id == -1) {
+                long favoriteCoverId = context.getSharedPreferences("MintoriesSettings", Context.MODE_PRIVATE)
+                        .getLong("favoriteCoverPhotoId", -1);
 
-            long favoriteCoverId =
-                    context.getSharedPreferences(
-                                    "MintoriesSettings",
-                                    Context.MODE_PRIVATE
-                            )
-                            .getLong(
-                                    "favoriteCoverPhotoId",
-                                    -1
-                            );
-
-            if(favoriteCoverId != -1) {
-
-                cover =
-                        db.photoDao()
-                                .getPhoto(
-                                        favoriteCoverId
-                                );
-            }
-
-            if(cover == null) {
-
-                cover =
-                        db.photoDao()
-                                .getFirstFavoritePhoto();
-            }
-        }
-        else {
-
-            if(book.coverPhotoId != null) {
-
-                cover =
-                        db.photoDao()
-                                .getPhoto(
-                                        book.coverPhotoId
-                                );
-
-                if(cover == null) {
-
-                    holder.txtDate.setText(
-                            "Cover NULL: " + book.coverPhotoId
-                    );
+                if (favoriteCoverId != -1) {
+                    Photo favCoverCandidate = db.photoDao().getPhoto(favoriteCoverId);
+                    if (favCoverCandidate != null && favCoverCandidate.favorite) {
+                        cover = favCoverCandidate;
+                    }
                 }
-                else {
 
-                    holder.txtDate.setText(
-                            "Cover OK: " + cover.id
-                    );
+                if (cover == null) {
+                    cover = db.photoDao().getFirstFavoritePhoto();
                 }
-            }
-
-            if(cover == null) {
-
-                cover =
-                        db.photoDao()
-                                .getFirstPhoto(book.id);
+            } else {
+                if (book.coverPhotoId != null) {
+                    cover = db.photoDao().getPhoto(book.coverPhotoId);
+                }
+                if (cover == null) {
+                    cover = db.photoDao().getFirstPhoto(book.id);
+                }
             }
         }
 
-        if (cover != null) {
-
-            holder.txtBookName.setText(
-                    book.name
-            );
-
+        if (cover != null && cover.uri != null) {
+            holder.imgCover.setVisibility(View.VISIBLE);
             Glide.with(context)
                     .load(cover.uri)
                     .error(R.drawable.ic_launcher_foreground)
                     .centerCrop()
                     .into(holder.imgCover);
+        } else {
+            holder.imgCover.setImageDrawable(null);
+            holder.imgCover.setBackgroundColor(0xFFE2E8F0);
+        }
+
+        List<SearchMatchItem> matchItems = new ArrayList<>();
+
+        if (!currentSearchQuery.isEmpty() && book.id != -1) {
+            List<Chapter> chapters = db.chapterDao().getChapters(book.id);
+
+            for (Chapter c : chapters) {
+                String chapterName = (c.title != null && !c.title.isEmpty()) ? c.title : "Unbenanntes Kapitel";
+
+                if (c.title != null && c.title.toLowerCase(Locale.GERMANY).contains(currentSearchQuery)) {
+                    matchItems.add(new SearchMatchItem(c.id, "Kapitel: \"" + c.title + "\""));
+                }
+
+                if (c.subtitle != null) {
+                    List<String> subSnippets = createAllNoteSnippets(c.subtitle, currentSearchQuery);
+                    for (String snippet : subSnippets) {
+                        matchItems.add(new SearchMatchItem(c.id, "Kapitel \"" + chapterName + "\" (Untertitel): \"" + snippet + "\""));
+                    }
+                }
+
+                if (c.notes != null) {
+                    List<String> noteSnippets = createAllNoteSnippets(c.notes, currentSearchQuery);
+                    for (String snippet : noteSnippets) {
+                        matchItems.add(new SearchMatchItem(c.id, "Kapitel \"" + chapterName + "\" (Notiz): \"" + snippet + "\""));
+                    }
+                }
+            }
+
+            if (!matchItems.isEmpty()) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < matchItems.size(); i++) {
+                    if (i > 0) sb.append("\n");
+                    sb.append("🔍 Treffer in ").append(matchItems.get(i).displayText);
+                }
+                holder.txtMatchInfo.setText(sb.toString());
+                holder.txtMatchInfo.setVisibility(View.VISIBLE);
+            } else {
+                holder.txtMatchInfo.setVisibility(View.GONE);
+            }
+        } else {
+            holder.txtMatchInfo.setVisibility(View.GONE);
         }
 
         holder.itemView.setOnClickListener(v -> {
-
-            Intent intent =
-                    new Intent(
-                            context,
-                            BookActivity.class
-                    );
-
-            intent.putExtra(
-                    "bookId",
-                    book.id
-            );
-
-            context.startActivity(intent);
-        });
-
-        int count;
-
-        if(book.id == -1) {
-
-            count =
-                    db.photoDao()
-                            .getFavoriteCount();
-
-        }
-        else {
-
-            count =
-                    db.photoDao()
-                            .getPhotoCount(book.id);
-        }
-
-        holder.txtPhotoCount.setText(
-                count + " Bilder"
-        );
-
-        SimpleDateFormat formatter =
-                new SimpleDateFormat(
-                        "dd.MM.yyyy HH:mm",
-                        Locale.GERMANY
-                );
-
-        if(book.id == -1) {
-
-            holder.txtDate.setText(
-                    "Deine Lieblingsbilder"
-            );
-
-        }
-        else {
-
-            holder.txtDate.setText(
-                    formatter.format(
-                            new Date(book.createdAt)
-                    )
-            );
-        }
-
-
-        holder.itemView.setOnLongClickListener(v -> {
-
-            PopupMenu menu =
-                    new PopupMenu(context, v);
-
-            menu.getMenu().add("Umbenennen");
-            menu.getMenu().add("Löschen");
-
-            menu.setOnMenuItemClickListener(item -> {
-
-                if ("Umbenennen".equals(item.getTitle())) {
-
-                    actionListener.onRename(book);
-                } else if ("Löschen".equals(item.getTitle())) {
-
-                    actionListener.onDelete(book);
+            if (!matchItems.isEmpty()) {
+                String[] displayArray = new String[matchItems.size()];
+                for (int i = 0; i < matchItems.size(); i++) {
+                    displayArray[i] = "📍 " + matchItems.get(i).displayText;
                 }
 
-                return true;
-            });
-
-            menu.show();
-            return true;
+                new AlertDialog.Builder(context)
+                        .setTitle("Treffer in '" + book.name + "' (" + matchItems.size() + ")")
+                        .setItems(displayArray, (dialog, which) -> {
+                            SearchMatchItem selected = matchItems.get(which);
+                            Intent intent = new Intent(context, BookActivity.class);
+                            intent.putExtra("bookId", book.id);
+                            intent.putExtra("searchQuery", currentSearchQuery);
+                            intent.putExtra("targetChapterId", selected.chapterId);
+                            context.startActivity(intent);
+                        })
+                        .setNegativeButton("Abbrechen", null)
+                        .show();
+            } else {
+                Intent intent = new Intent(context, BookActivity.class);
+                intent.putExtra("bookId", book.id);
+                if (!currentSearchQuery.isEmpty()) {
+                    intent.putExtra("searchQuery", currentSearchQuery);
+                }
+                context.startActivity(intent);
+            }
         });
 
+        if (book.id != -1) {
+            holder.itemView.setOnLongClickListener(v -> {
+                PopupMenu menu = new PopupMenu(context, v);
+                menu.getMenu().add("Umbenennen");
+                menu.getMenu().add("Löschen");
+
+                menu.setOnMenuItemClickListener(item -> {
+                    if ("Umbenennen".equals(item.getTitle())) {
+                        actionListener.onRename(book);
+                    } else if ("Löschen".equals(item.getTitle())) {
+                        actionListener.onDelete(book);
+                    }
+                    return true;
+                });
+
+                menu.show();
+                return true;
+            });
+        } else {
+            holder.itemView.setOnLongClickListener(null);
+        }
+
+        SimpleDateFormat formatter = new SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY);
+        if (book.id == -1) {
+            holder.txtDate.setText("Deine Lieblingsbilder");
+        } else {
+            holder.txtDate.setText(formatter.format(new Date(book.createdAt)));
+        }
+    }
+
+    private List<String> createAllNoteSnippets(String fullText, String query) {
+        List<String> snippets = new ArrayList<>();
+        if (fullText == null || query == null || query.trim().isEmpty()) return snippets;
+
+        try {
+            Pattern pattern = Pattern.compile(
+                    Pattern.quote(query.trim()),
+                    Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+            );
+            Matcher matcher = pattern.matcher(fullText);
+
+            while (matcher.find()) {
+                int startMatch = matcher.start();
+                int endMatch = matcher.end();
+
+                int start = Math.max(0, startMatch - 20);
+                int end = Math.min(fullText.length(), endMatch + 25);
+
+                String prefix = (start > 0) ? "..." : "";
+                String suffix = (end < fullText.length()) ? "..." : "";
+
+                String snippet = prefix + fullText.substring(start, end).trim() + suffix;
+                if (!snippets.contains(snippet)) {
+                    snippets.add(snippet);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return snippets;
     }
 
     @Override
@@ -246,36 +264,20 @@ public class BookAdapter
         return books.size();
     }
 
-    static class ViewHolder
-            extends RecyclerView.ViewHolder {
-
+    static class ViewHolder extends RecyclerView.ViewHolder {
         TextView txtBookName;
         TextView txtPhotoCount;
+        TextView txtMatchInfo;
         TextView txtDate;
         ImageView imgCover;
 
         public ViewHolder(View itemView) {
             super(itemView);
-
-            txtBookName =
-                    itemView.findViewById(
-                            R.id.txtBookName
-                    );
-
-            txtPhotoCount =
-                    itemView.findViewById(
-                            R.id.txtPhotoCount
-                    );
-
-            txtDate =
-                    itemView.findViewById(
-                            R.id.txtDate
-                    );
-
-            imgCover =
-                    itemView.findViewById(
-                            R.id.imgCover
-                    );
+            txtBookName = itemView.findViewById(R.id.txtBookName);
+            txtPhotoCount = itemView.findViewById(R.id.txtPhotoCount);
+            txtMatchInfo = itemView.findViewById(R.id.txtMatchInfo);
+            txtDate = itemView.findViewById(R.id.txtDate);
+            imgCover = itemView.findViewById(R.id.imgCover);
         }
     }
 }

@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardChapterHeader"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
+    android:layout_marginStart="8dp"
+    android:layout_marginEnd="8dp"
+    android:layout_marginBottom="8dp"
+    android:layout_marginTop="16dp"
+    app:cardBackgroundColor="?attr/colorSurface"
     app:cardCornerRadius="12dp"
-    app:cardElevation="2dp">
+    app:cardElevation="0dp"
+    app:strokeColor="#1E5247"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -25,6 +32,7 @@
                 android:layout_height="48dp"
                 android:layout_marginEnd="12dp"
                 android:scaleType="centerCrop"
+                android:contentDescription="Kapitel Cover"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -37,7 +45,7 @@
                     android:id="@+id/txtChapterTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/textPrimary"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -45,38 +53,52 @@
                     android:id="@+id/txtChapterSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/textSecondary"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="14sp"
                     android:visibility="gone" />
             </LinearLayout>
 
-            <ImageButton
+            <ImageView
+                android:id="@+id/imgExpand"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="12dp"
+                android:src="@drawable/ic_chevron_down"
+                android:contentDescription="Einklappen"
+                app:tint="#45EDD0" />
+
+            <ImageView
                 android:id="@+id/btnEditChapter"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="12dp"
+                android:clickable="true"
+                android:focusable="true"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Kapitel bearbeiten"
-                android:src="@android:drawable/ic_menu_edit"
-                app:tint="@color/primary" />
+                android:src="@drawable/ic_edit"
+                app:tint="#45EDD0" />
 
-            <ImageButton
+            <ImageView
                 android:id="@+id/btnDeleteChapter"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:clickable="true"
+                android:focusable="true"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Kapitel löschen"
-                android:src="@android:drawable/ic_menu_delete"
-                app:tint="@color/primary" />
+                android:src="@drawable/ic_delete"
+                app:tint="#45EDD0" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/txtChapterNotes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="#10000000"
-            android:padding="8dp"
-            android:textColor="@color/textPrimary"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_notes_box"
+            android:padding="12dp"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="13sp"
             android:visibility="gone" />
 

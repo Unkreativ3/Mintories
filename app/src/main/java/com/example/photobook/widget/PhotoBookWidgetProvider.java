@@ -1,5 +1,6 @@
 package com.example.photobook.widget;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -26,6 +27,20 @@ import java.util.List;
 
 public class PhotoBookWidgetProvider extends AppWidgetProvider {
 
+    public static final String ACTION_SLIDESHOW_NEXT = "com.example.photobook.ACTION_SLIDESHOW_NEXT";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        if (ACTION_SLIDESHOW_NEXT.equals(intent.getAction())) {
+            int widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+            if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                AppWidgetManager manager = AppWidgetManager.getInstance(context);
+                onUpdate(context, manager, new int[]{widgetId});
+            }
+        }
+    }
+
     @Override
     public void onUpdate(
             Context context,
@@ -46,6 +61,7 @@ public class PhotoBookWidgetProvider extends AppWidgetProvider {
             );
 
             long bookId = prefs.getLong("book_" + widgetId, -1);
+            long speedMillis = prefs.getLong("speed_" + widgetId, 300000);
 
             AppDatabase db = Room.databaseBuilder(
                             context,
@@ -138,6 +154,30 @@ public class PhotoBookWidgetProvider extends AppWidgetProvider {
 
             views.setOnClickPendingIntent(R.id.widgetRoot, pendingIntent);
             appWidgetManager.updateAppWidget(widgetId, views);
+
+            if (!photos.isEmpty() && photos.size() > 1) {
+                Intent nextIntent = new Intent(context, PhotoBookWidgetProvider.class);
+                nextIntent.setAction(ACTION_SLIDESHOW_NEXT);
+                nextIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
+
+                PendingIntent alarmIntent = PendingIntent.getBroadcast(
+                        context,
+                        widgetId,
+                        nextIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                );
+
+                AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                if (alarmManager != null) {
+                    try {
+                        alarmManager.setAndAllowWhileIdle(
+                                AlarmManager.RTC,
+                                System.currentTimeMillis() + speedMillis,
+                                alarmIntent
+                        );
+                    } catch (Exception ignored) {}
+                }
+            }
         }
     }
 }

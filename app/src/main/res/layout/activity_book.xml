@@ -14,14 +14,15 @@
         android:paddingTop="16dp"
         android:minHeight="64dp"
         android:background="@color/primary"
-        app:titleTextColor="#DFE5EB"/>
+        android:textColor="?attr/colorOnSurface"/>
 
     <TextView
         android:id="@+id/txtTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Fotobuch"
-        android:textSize="24sp" />
+        android:textSize="24sp"
+        android:textColor="?attr/colorOnSurface" />
 
     <TextView
         android:id="@+id/txtEmptyPhotos"
@@ -83,8 +84,13 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:layout_marginTop="8dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
 
         <Button
             android:id="@+id/btnFavoriteSelected"
@@ -107,6 +113,13 @@
             android:backgroundTint="@color/secondary"
             android:textColor="@color/textPrimary"
             android:visibility="gone"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
 
         <Button
             android:id="@+id/btnSetCover"
@@ -129,7 +142,7 @@
             android:backgroundTint="@color/secondary"
             android:textColor="@color/textPrimary"
             android:visibility="gone"/>
-
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>

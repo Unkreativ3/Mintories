@@ -3,11 +3,15 @@
     <style name="Theme.PhotoBook"
         parent="Theme.Material3.DayNight.NoActionBar">
 
-        <item name="colorPrimary">@color/primary</item>
+        <item name="colorPrimary">#0B6B5B</item>
+        <item name="colorSecondary">#45EDD0</item>
 
-        <item name="colorSecondary">@color/secondary</item>
+        <item name="colorSurface">#061D19</item>
+        <item name="colorSurfaceVariant">#0A2621</item>
+        <item name="colorOnSurface">#E6F7F4</item>
+        <item name="colorOnSurfaceVariant">#8EB8B0</item>
 
-        <item name="android:windowBackground">@color/textPrimary</item>
+        <item name="android:windowBackground">#021714</item>
 
     </style>
 

@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -29,6 +28,7 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     public interface OnChapterActionListener {
         void onEdit(Chapter chapter);
         void onDelete(Chapter chapter);
+        void onToggleExpand(Chapter chapter);
     }
 
     public interface OnSelectionChangedListener {
@@ -113,8 +113,27 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                 chapterHolder.imgCover.setVisibility(View.GONE);
             }
 
-            chapterHolder.btnEdit.setOnClickListener(v -> chapterActionListener.onEdit(chapter));
-            chapterHolder.btnDelete.setOnClickListener(v -> chapterActionListener.onDelete(chapter));
+            if (chapterHolder.imgExpand != null) {
+                chapterHolder.imgExpand.setImageResource(
+                        chapter.isExpanded ? R.drawable.ic_chevron_up : R.drawable.ic_chevron_down
+                );
+            }
+
+            chapterHolder.itemView.setOnClickListener(v -> {
+                if (chapterActionListener != null) {
+                    chapterActionListener.onToggleExpand(chapter);
+                }
+            });
+
+            if (chapter.id == 0) {
+                chapterHolder.btnEdit.setVisibility(View.GONE);
+                chapterHolder.btnDelete.setVisibility(View.GONE);
+            } else {
+                chapterHolder.btnEdit.setVisibility(View.VISIBLE);
+                chapterHolder.btnDelete.setVisibility(View.VISIBLE);
+                chapterHolder.btnEdit.setOnClickListener(v -> chapterActionListener.onEdit(chapter));
+                chapterHolder.btnDelete.setOnClickListener(v -> chapterActionListener.onDelete(chapter));
+            }
 
         } else if (holder instanceof PhotoViewHolder) {
             PhotoViewHolder photoHolder = (PhotoViewHolder) holder;
@@ -124,7 +143,7 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
             Glide.with(context)
                     .load(photo.uri)
-                    .centerCrop()
+            .centerCrop()
                     .into(photoHolder.imageView);
 
             photoHolder.imgSelected.setVisibility(photo.selected ? View.VISIBLE : View.GONE);
@@ -232,8 +251,9 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         TextView txtTitle;
         TextView txtSubtitle;
         TextView txtNotes;
-        ImageButton btnEdit;
-        ImageButton btnDelete;
+        ImageView imgExpand;
+        ImageView btnEdit;
+        ImageView btnDelete;
 
         public ChapterViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -241,6 +261,7 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             txtTitle = itemView.findViewById(R.id.txtChapterTitle);
             txtSubtitle = itemView.findViewById(R.id.txtChapterSubtitle);
             txtNotes = itemView.findViewById(R.id.txtChapterNotes);
+            imgExpand = itemView.findViewById(R.id.imgExpand);
             btnEdit = itemView.findViewById(R.id.btnEditChapter);
             btnDelete = itemView.findViewById(R.id.btnDeleteChapter);
         }
