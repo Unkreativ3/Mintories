@@ -14,6 +14,10 @@ import com.example.photobook.model.PhotoBook;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * ViewModel für die Hauptansicht (MainActivity).
+ * Verwaltet die Liste aller Fotobücher, Suche, Sortierung sowie Erstellung/Bearbeitung.
+ */
 public class MainViewModel extends AndroidViewModel {
 
     private final PhotoBookRepository repository;
@@ -28,14 +32,23 @@ public class MainViewModel extends AndroidViewModel {
         loadBooks();
     }
 
+    /**
+     * Observable LiveData für die Liste der anzuzeigenden Fotobücher.
+     */
     public LiveData<List<PhotoBook>> getBooksLiveData() {
         return booksLiveData;
     }
 
+    /**
+     * Liefert den Zugriff auf das Repository.
+     */
     public PhotoBookRepository getRepository() {
         return repository;
     }
 
+    /**
+     * Lädt alle Fotobücher aus der Datenbank, sortiert und filtert diese.
+     */
     public void loadBooks() {
         allBooks.clear();
         List<PhotoBook> dbBooks = repository.getAllBooks();
@@ -52,6 +65,10 @@ public class MainViewModel extends AndroidViewModel {
         filterBooks(currentSearchText);
     }
 
+    /**
+     * Filtert die Fotobücher basierend auf dem eingegebenen Suchtext.
+     * Durchsucht auch Kapitelüberschriften, Untertitel und Notizen.
+     */
     public void filterBooks(String searchText) {
         currentSearchText = searchText != null ? searchText : "";
         if (currentSearchText.trim().isEmpty()) {
@@ -87,6 +104,9 @@ public class MainViewModel extends AndroidViewModel {
         booksLiveData.setValue(filtered);
     }
 
+    /**
+     * Erstellt ein neues Fotobuch mit dem gegebenen Namen.
+     */
     public void createBook(String name) {
         PhotoBook book = new PhotoBook();
         book.name = name;
@@ -95,17 +115,26 @@ public class MainViewModel extends AndroidViewModel {
         loadBooks();
     }
 
+    /**
+     * Benennt ein bestehendes Fotobuch um.
+     */
     public void renameBook(PhotoBook book, String newName) {
         book.name = newName;
         repository.updateBook(book);
         loadBooks();
     }
 
+    /**
+     * Löscht ein Fotobuch und alle zugehörigen Daten.
+     */
     public void deleteBook(PhotoBook book) {
         repository.deleteBook(book);
         loadBooks();
     }
 
+    /**
+     * Ändert den Sortiermodus (0 = Neueste, 1 = Älteste, 2 = A-Z, 3 = Z-A).
+     */
     public void setSortMode(int sortMode) {
         this.currentSortMode = sortMode;
         loadBooks();

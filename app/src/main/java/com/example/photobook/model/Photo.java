@@ -4,6 +4,10 @@ import androidx.room.Entity;
 import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
 
+/**
+ * Room-Entität für ein Foto.
+ * Gehört zu einem Fotobuch und optional zu einem Kapitel.
+ */
 @Entity
 public class Photo {
 
@@ -19,6 +23,8 @@ public class Photo {
     public boolean favorite;
 
     public int position;
+
+    public String note;
 
     @Ignore
     public boolean selected = false;

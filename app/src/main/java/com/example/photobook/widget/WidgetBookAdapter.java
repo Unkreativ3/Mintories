@@ -5,69 +5,45 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.photobook.model.PhotoBook;
 
 import java.util.List;
 
-public class WidgetBookAdapter
-        extends RecyclerView.Adapter<
-        WidgetBookAdapter.ViewHolder> {
+/**
+ * Adapter für die Fotobuch-Auswahlliste in PhotoBookWidgetConfigureActivity.
+ */
+public class WidgetBookAdapter extends RecyclerView.Adapter<WidgetBookAdapter.ViewHolder> {
 
+    /**
+     * Listener für die Auswahl eines Fotobuchs zur Widget-Konfiguration.
+     */
     public interface OnBookSelectedListener {
-
-        void onSelected(
-                PhotoBook book
-        );
+        void onSelected(PhotoBook book);
     }
 
     private final List<PhotoBook> books;
-
     private final OnBookSelectedListener listener;
 
-    public WidgetBookAdapter(
-            List<PhotoBook> books,
-            OnBookSelectedListener listener
-    ) {
+    public WidgetBookAdapter(List<PhotoBook> books, OnBookSelectedListener listener) {
         this.books = books;
         this.listener = listener;
     }
 
+    @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(
-            ViewGroup parent,
-            int viewType
-    ) {
-
-        View view =
-                LayoutInflater.from(
-                        parent.getContext()
-                ).inflate(
-                        android.R.layout.simple_list_item_1,
-                        parent,
-                        false
-                );
-
+    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext()).inflate(android.R.layout.simple_list_item_1, parent, false);
         return new ViewHolder(view);
     }
 
     @Override
-    public void onBindViewHolder(
-            ViewHolder holder,
-            int position
-    ) {
-
-        PhotoBook book =
-                books.get(position);
-
-        holder.textView.setText(
-                book.name
-        );
-
-        holder.itemView.setOnClickListener(
-                v -> listener.onSelected(book)
-        );
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        PhotoBook book = books.get(position);
+        holder.textView.setText(book.name);
+        holder.itemView.setOnClickListener(v -> listener.onSelected(book));
     }
 
     @Override
@@ -75,19 +51,12 @@ public class WidgetBookAdapter
         return books.size();
     }
 
-    static class ViewHolder
-            extends RecyclerView.ViewHolder {
-
+    static class ViewHolder extends RecyclerView.ViewHolder {
         TextView textView;
 
         public ViewHolder(View itemView) {
-
             super(itemView);
-
-            textView =
-                    itemView.findViewById(
-                            android.R.id.text1
-                    );
+            textView = itemView.findViewById(android.R.id.text1);
         }
     }
 }

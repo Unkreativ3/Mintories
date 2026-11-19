@@ -29,8 +29,15 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * RecyclerView-Adapter für die Hauptübersicht der Fotobücher (MainActivity).
+ * Stellt die Fotobücher dar und zeigt Suchtreffer-Vorschauen innerhalb von Kapiteln/Notizen an.
+ */
 public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
 
+    /**
+     * Listener für Aktionen wie Umbenennen oder Löschen eines Fotobuchs.
+     */
     public interface OnBookActionListener {
         void onRename(PhotoBook book);
         void onDelete(PhotoBook book);
@@ -65,6 +72,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
         this.actionListener = actionListener;
     }
 
+    /**
+     * Setzt die aktuelle Suchanfrage für Highlighting & Trefferanzeige.
+     */
     public void setSearchQuery(String query) {
         this.currentSearchQuery = (query != null) ? query.trim().toLowerCase(Locale.GERMANY) : "";
         notifyDataSetChanged();
@@ -203,9 +213,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
                 menu.getMenu().add("Löschen");
 
                 menu.setOnMenuItemClickListener(item -> {
-                    if ("Umbenennen".equals(item.getTitle())) {
+                    if ("Umbenennen".equals(String.valueOf(item.getTitle()))) {
                         actionListener.onRename(book);
-                    } else if ("Löschen".equals(item.getTitle())) {
+                    } else if ("Löschen".equals(String.valueOf(item.getTitle()))) {
                         actionListener.onDelete(book);
                     }
                     return true;

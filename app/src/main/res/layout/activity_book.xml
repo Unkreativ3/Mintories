@@ -24,6 +24,45 @@
         android:textSize="24sp"
         android:textColor="?attr/colorOnSurface" />
 
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="4dp">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupFilter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFilterAll"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="Alle Bilder" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFilterFavorites"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⭐ Favoriten" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFilterUnassigned"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="📁 Ohne Kapitel" />
+
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+
     <TextView
         android:id="@+id/txtEmptyPhotos"
         android:layout_width="wrap_content"
@@ -50,9 +89,9 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginEnd="4dp"
-            android:text="Bilder hinzufügen"
+            android:text="Bilder +"
             android:minHeight="48dp"
-            android:textSize="14sp"
+            android:textSize="13sp"
             android:backgroundTint="@color/secondary"
             android:textColor="@color/textPrimary"/>
 
@@ -62,9 +101,22 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="4dp"
-            android:text="Kapitel erstellen"
+            android:layout_marginEnd="4dp"
+            android:text="Kapitel +"
             android:minHeight="48dp"
-            android:textSize="14sp"
+            android:textSize="13sp"
+            android:backgroundTint="@color/secondary"
+            android:textColor="@color/textPrimary"/>
+
+        <Button
+            android:id="@+id/btnReorderChapters"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:text="Kapitel 🔃"
+            android:minHeight="48dp"
+            android:textSize="13sp"
             android:backgroundTint="@color/secondary"
             android:textColor="@color/textPrimary"/>
     </LinearLayout>
@@ -78,8 +130,6 @@
         android:textSize="16sp"
         android:backgroundTint="@color/secondary"
         android:textColor="@color/textPrimary"/>
-
-
 
     <LinearLayout
         android:layout_width="match_parent"

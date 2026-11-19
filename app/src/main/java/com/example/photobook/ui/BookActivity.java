@@ -21,10 +21,12 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.photobook.R;
 import com.example.photobook.adapter.BookDetailAdapter;
+import com.example.photobook.adapter.ChapterReorderAdapter;
 import com.example.photobook.model.BookItem;
 import com.example.photobook.model.Chapter;
 import com.example.photobook.model.Photo;
@@ -32,17 +34,22 @@ import com.example.photobook.model.PhotoBook;
 import com.example.photobook.viewmodel.BookViewModel;
 import com.example.photobook.widget.PhotoBookWidgetProvider;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.chip.ChipGroup;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Detailansicht eines Fotobuchs.
+ * Verwaltet Kapitel, Fotos, Schnellfilter, Drag & Drop sowie das Zuweisen von Coverbildern und Kapiteln.
+ */
 public class BookActivity extends AppCompatActivity {
 
     private long bookId;
     private RecyclerView photosRecycler;
     private Button btnAddChapter;
+    private Button btnReorderChapters;
     private View layoutAddButtons;
-    private TextView txtTitle;
     private Button btnDeleteSelected;
     private BookDetailAdapter adapter;
     private TextView txtEmptyPhotos;
@@ -97,11 +104,12 @@ public class BookActivity extends AppCompatActivity {
         bookId = getIntent().getLongExtra("bookId", -1);
         String searchQuery = getIntent().getStringExtra("searchQuery");
 
-        txtTitle = findViewById(R.id.txtTitle);
+        TextView txtTitle = findViewById(R.id.txtTitle);
         txtEmptyPhotos = findViewById(R.id.txtEmptyPhotos);
         photosRecycler = findViewById(R.id.photosRecycler);
         Button btnAddPhotos = findViewById(R.id.btnAddPhotos);
         btnAddChapter = findViewById(R.id.btnAddChapter);
+        btnReorderChapters = findViewById(R.id.btnReorderChapters);
         layoutAddButtons = findViewById(R.id.layoutAddButtons);
         btnFavoriteSelected = findViewById(R.id.btnFavoriteSelected);
         btnUnfavoriteSelected = findViewById(R.id.btnUnfavoriteSelected);
@@ -109,13 +117,31 @@ public class BookActivity extends AppCompatActivity {
         btnSetCover = findViewById(R.id.btnSetCover);
         btnAssignChapter = findViewById(R.id.btnAssignChapter);
 
+        ChipGroup chipGroupFilter = findViewById(R.id.chipGroupFilter);
+
         if (bookId == -1) {
             btnAddChapter.setVisibility(View.GONE);
+            btnReorderChapters.setVisibility(View.GONE);
             btnAssignChapter.setVisibility(View.GONE);
+            if (chipGroupFilter != null) {
+                chipGroupFilter.setVisibility(View.GONE);
+            }
         }
 
         viewModel = new ViewModelProvider(this).get(BookViewModel.class);
         viewModel.init(bookId, searchQuery);
+
+        if (chipGroupFilter != null) {
+            chipGroupFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
+                if (checkedIds.contains(R.id.chipFilterFavorites)) {
+                    viewModel.setFilterMode(BookViewModel.FilterMode.FAVORITES);
+                } else if (checkedIds.contains(R.id.chipFilterUnassigned)) {
+                    viewModel.setFilterMode(BookViewModel.FilterMode.UNASSIGNED);
+                } else {
+                    viewModel.setFilterMode(BookViewModel.FilterMode.ALL);
+                }
+            });
+        }
 
         long targetChapterId = getIntent().getLongExtra("targetChapterId", -1);
 
@@ -173,6 +199,7 @@ public class BookActivity extends AppCompatActivity {
         ));
 
         btnAddChapter.setOnClickListener(v -> showAddChapterDialog());
+        btnReorderChapters.setOnClickListener(v -> showReorderChaptersDialog());
 
         btnFavoriteSelected.setOnClickListener(v -> {
             List<Photo> selected = adapter.getSelectedPhotos();
@@ -267,6 +294,62 @@ public class BookActivity extends AppCompatActivity {
         }
 
         updateWidgets();
+    }
+
+    private void showReorderChaptersDialog() {
+        List<Chapter> chapters = viewModel.getRepository().getChapters(bookId);
+        if (chapters.size() < 2) {
+            Toast.makeText(this, "Mindestens 2 Kapitel benötigt, um sie zu sortieren", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_reorder_chapters, null);
+        RecyclerView recyclerView = dialogView.findViewById(R.id.recyclerChapterReorder);
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+
+        List<Chapter> chaptersCopy = new ArrayList<>(chapters);
+
+        ItemTouchHelper[] touchHelperHolder = new ItemTouchHelper[1];
+
+        ChapterReorderAdapter reorderAdapter = new ChapterReorderAdapter(
+                this,
+                chaptersCopy,
+                viewModel.getRepository().getDatabase(),
+                viewHolder -> {
+                    if (touchHelperHolder[0] != null) {
+                        touchHelperHolder[0].startDrag(viewHolder);
+                    }
+                }
+        );
+
+        recyclerView.setAdapter(reorderAdapter);
+
+        ItemTouchHelper touchHelper = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0
+        ) {
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
+                int fromPos = viewHolder.getBindingAdapterPosition();
+                int toPos = target.getBindingAdapterPosition();
+                reorderAdapter.onItemMove(fromPos, toPos);
+                return true;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {}
+        });
+
+        touchHelperHolder[0] = touchHelper;
+        touchHelper.attachToRecyclerView(recyclerView);
+
+        new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .setPositiveButton("Speichern", (dialog, which) -> {
+                    viewModel.reorderChapters(reorderAdapter.getChapters());
+                    Toast.makeText(this, "Kapitel-Reihenfolge gespeichert", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
     }
 
     private void showAddChapterDialog() {

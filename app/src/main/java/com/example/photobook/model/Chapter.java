@@ -4,6 +4,9 @@ import androidx.room.Entity;
 import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
 
+/**
+ * Room-Entität für ein Kapitel innerhalb eines Fotobuchs.
+ */
 @Entity
 public class Chapter {
 

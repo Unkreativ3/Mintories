@@ -19,6 +19,10 @@ import com.example.photobook.model.PhotoBook;
 import com.example.photobook.viewmodel.MainViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
 
+/**
+ * Hauptübersicht der Anwendung (Main Activity).
+ * Zeigt die Liste aller Fotobücher inklusive Such- und Sortierfunktionen an.
+ */
 public class MainActivity extends AppCompatActivity {
 
     private RecyclerView booksRecycler;

@@ -13,16 +13,19 @@ import android.net.Uri;
 import android.widget.RemoteViews;
 
 import androidx.exifinterface.media.ExifInterface;
-import androidx.room.Room;
 
 import com.example.photobook.R;
-import com.example.photobook.data.AppDatabase;
+import com.example.photobook.data.PhotoBookRepository;
 import com.example.photobook.model.Photo;
 import com.example.photobook.ui.BookActivity;
 
 import java.io.InputStream;
 import java.util.List;
 
+/**
+ * AppWidgetProvider für das Favoriten-Widget.
+ * Zeigt favorisierte Bilder in der Widget-Vorschau an.
+ */
 public class FavoritesWidgetProvider extends AppWidgetProvider {
 
     @Override
@@ -31,6 +34,7 @@ public class FavoritesWidgetProvider extends AppWidgetProvider {
             AppWidgetManager appWidgetManager,
             int[] appWidgetIds
     ) {
+        PhotoBookRepository repository = new PhotoBookRepository(context);
 
         for (int widgetId : appWidgetIds) {
 
@@ -57,15 +61,7 @@ public class FavoritesWidgetProvider extends AppWidgetProvider {
                     Context.MODE_PRIVATE
             );
 
-            AppDatabase db = Room.databaseBuilder(
-                            context,
-                            AppDatabase.class,
-                            "photobook-db"
-                    )
-                    .allowMainThreadQueries()
-                    .build();
-
-            List<Photo> favorites = db.photoDao().getFavorites();
+            List<Photo> favorites = repository.getFavorites();
 
             if (!favorites.isEmpty()) {
                 int currentIndex = prefs.getInt("fav_index_" + widgetId, 0);

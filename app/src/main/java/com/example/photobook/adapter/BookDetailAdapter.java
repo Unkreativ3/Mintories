@@ -23,14 +23,24 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * RecyclerView-Adapter für die Fotobuch-Detailansicht (BookActivity).
+ * Stellt heterogene Daten dar (Kapitel-Header und Fotos) und unterstützt Drag & Drop, Multi-Selection sowie Notiz-Indikatoren.
+ */
 public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
+    /**
+     * Listener für Aktionen an einem Kapitel (Bearbeiten, Löschen, Ein-/Ausklappen).
+     */
     public interface OnChapterActionListener {
         void onEdit(Chapter chapter);
         void onDelete(Chapter chapter);
         void onToggleExpand(Chapter chapter);
     }
 
+    /**
+     * Listener für Änderungen des Auswahlzustands von Fotos.
+     */
     public interface OnSelectionChangedListener {
         void onSelectionChanged();
     }
@@ -143,11 +153,16 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
             Glide.with(context)
                     .load(photo.uri)
-            .centerCrop()
+                    .centerCrop()
                     .into(photoHolder.imageView);
 
             photoHolder.imgSelected.setVisibility(photo.selected ? View.VISIBLE : View.GONE);
             photoHolder.imgFavorite.setVisibility(photo.favorite ? View.VISIBLE : View.GONE);
+            if (photoHolder.imgNote != null) {
+                photoHolder.imgNote.setVisibility(
+                        (photo.note != null && !photo.note.trim().isEmpty()) ? View.VISIBLE : View.GONE
+                );
+            }
 
             photoHolder.itemView.setOnClickListener(v -> {
                 if (selectionMode) {
@@ -158,12 +173,14 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                 }
 
                 ArrayList<String> uris = new ArrayList<>();
+                List<Long> photoIdList = new ArrayList<>();
                 int photoIndex = 0;
                 int startPos = 0;
 
                 for (BookItem bi : items) {
-                    if (bi.type == BookItem.TYPE_PHOTO) {
+                    if (bi.type == BookItem.TYPE_PHOTO && bi.photo != null) {
                         uris.add(bi.photo.uri);
+                        photoIdList.add(bi.photo.id);
                         if (bi.photo.id == photo.id) {
                             startPos = photoIndex;
                         }
@@ -171,9 +188,15 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                     }
                 }
 
+                long[] photoIds = new long[photoIdList.size()];
+                for (int i = 0; i < photoIdList.size(); i++) {
+                    photoIds[i] = photoIdList.get(i);
+                }
+
                 Intent intent = new Intent(context, PhotoViewerActivity.class);
                 intent.putExtra("position", startPos);
                 intent.putStringArrayListExtra("uris", uris);
+                intent.putExtra("photoIds", photoIds);
                 context.startActivity(intent);
             });
 
@@ -192,10 +215,16 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         return items.size();
     }
 
+    /**
+     * Liefert die aktuelle Liste von BookItems.
+     */
     public List<BookItem> getItems() {
         return items;
     }
 
+    /**
+     * Hebt die Mehrfachauswahl aller Fotos auf.
+     */
     public void clearSelection() {
         selectionMode = false;
         for (BookItem item : items) {
@@ -206,31 +235,41 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         notifyDataSetChanged();
     }
 
+    /**
+     * Liefert die Anzahl aktuell ausgewählter Fotos.
+     */
     public int getSelectedCount() {
         int count = 0;
         for (BookItem item : items) {
-            if (item.type == BookItem.TYPE_PHOTO && item.photo.selected) {
+            if (item.type == BookItem.TYPE_PHOTO && item.photo != null && item.photo.selected) {
                 count++;
             }
         }
         return count;
     }
 
+    /**
+     * Liefert eine Liste aller aktuell ausgewählten Fotos.
+     */
     public List<Photo> getSelectedPhotos() {
         List<Photo> selected = new ArrayList<>();
         for (BookItem item : items) {
-            if (item.type == BookItem.TYPE_PHOTO && item.photo.selected) {
+            if (item.type == BookItem.TYPE_PHOTO && item.photo != null && item.photo.selected) {
                 selected.add(item.photo);
             }
         }
         return selected;
     }
 
+    /**
+     * Verarbeitet das Verschieben eines Fotos per Drag & Drop (auch über Kapitelgrenzen hinweg).
+     */
     public void onItemMove(int fromPosition, int toPosition) {
         if (fromPosition < 0 || toPosition < 0 || fromPosition >= items.size() || toPosition >= items.size()) {
             return;
         }
-        if (items.get(fromPosition).type != BookItem.TYPE_PHOTO || items.get(toPosition).type != BookItem.TYPE_PHOTO) {
+        BookItem draggedItem = items.get(fromPosition);
+        if (draggedItem.type != BookItem.TYPE_PHOTO || draggedItem.photo == null) {
             return;
         }
 
@@ -244,6 +283,25 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             }
         }
         notifyItemMoved(fromPosition, toPosition);
+
+        updateMovedPhotoChapter(toPosition);
+    }
+
+    private void updateMovedPhotoChapter(int position) {
+        BookItem item = items.get(position);
+        if (item.type != BookItem.TYPE_PHOTO || item.photo == null) return;
+
+        Long newChapterId = null;
+        for (int i = position; i >= 0; i--) {
+            BookItem prev = items.get(i);
+            if (prev.type == BookItem.TYPE_CHAPTER_HEADER && prev.chapter != null) {
+                if (prev.chapter.id != 0) {
+                    newChapterId = prev.chapter.id;
+                }
+                break;
+            }
+        }
+        item.photo.chapterId = newChapterId;
     }
 
     static class ChapterViewHolder extends RecyclerView.ViewHolder {
@@ -271,12 +329,14 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         ImageView imageView;
         ImageView imgSelected;
         ImageView imgFavorite;
+        ImageView imgNote;
 
         public PhotoViewHolder(@NonNull View itemView) {
             super(itemView);
             imageView = itemView.findViewById(R.id.imageView);
             imgSelected = itemView.findViewById(R.id.imgSelected);
             imgFavorite = itemView.findViewById(R.id.imgFavorite);
+            imgNote = itemView.findViewById(R.id.imgNote);
         }
     }
 }

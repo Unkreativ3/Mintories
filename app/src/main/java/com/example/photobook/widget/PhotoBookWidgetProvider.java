@@ -1,6 +1,5 @@
 package com.example.photobook.widget;
 
-import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -14,10 +13,9 @@ import android.net.Uri;
 import android.widget.RemoteViews;
 
 import androidx.exifinterface.media.ExifInterface;
-import androidx.room.Room;
 
 import com.example.photobook.R;
-import com.example.photobook.data.AppDatabase;
+import com.example.photobook.data.PhotoBookRepository;
 import com.example.photobook.model.Photo;
 import com.example.photobook.model.PhotoBook;
 import com.example.photobook.ui.BookActivity;
@@ -25,6 +23,10 @@ import com.example.photobook.ui.BookActivity;
 import java.io.InputStream;
 import java.util.List;
 
+/**
+ * AppWidgetProvider für das Mintories Fotobuch-Widget.
+ * Zeigt Bilder aus einem gewählten Fotobuch oder den Favoriten auf dem Startbildschirm an.
+ */
 public class PhotoBookWidgetProvider extends AppWidgetProvider {
 
     public static final String ACTION_SLIDESHOW_NEXT = "com.example.photobook.ACTION_SLIDESHOW_NEXT";
@@ -47,6 +49,7 @@ public class PhotoBookWidgetProvider extends AppWidgetProvider {
             AppWidgetManager appWidgetManager,
             int[] appWidgetIds
     ) {
+        PhotoBookRepository repository = new PhotoBookRepository(context);
 
         for (int widgetId : appWidgetIds) {
 
@@ -61,27 +64,18 @@ public class PhotoBookWidgetProvider extends AppWidgetProvider {
             );
 
             long bookId = prefs.getLong("book_" + widgetId, -1);
-            long speedMillis = prefs.getLong("speed_" + widgetId, 300000);
-
-            AppDatabase db = Room.databaseBuilder(
-                            context,
-                            AppDatabase.class,
-                            "photobook-db"
-                    )
-                    .allowMainThreadQueries()
-                    .build();
 
             List<Photo> photos;
             String titleText = "Favoriten";
 
             if (bookId == -1) {
-                photos = db.photoDao().getFavorites();
+                photos = repository.getFavorites();
             } else {
-                PhotoBook book = db.photoBookDao().getBook(bookId);
+                PhotoBook book = repository.getBook(bookId);
                 if (book != null) {
                     titleText = book.name;
                 }
-                photos = db.photoDao().getPhotos(bookId);
+                photos = repository.getPhotos(bookId);
             }
 
             views.setTextViewText(R.id.widgetTitle, titleText);
@@ -154,30 +148,6 @@ public class PhotoBookWidgetProvider extends AppWidgetProvider {
 
             views.setOnClickPendingIntent(R.id.widgetRoot, pendingIntent);
             appWidgetManager.updateAppWidget(widgetId, views);
-
-            if (!photos.isEmpty() && photos.size() > 1) {
-                Intent nextIntent = new Intent(context, PhotoBookWidgetProvider.class);
-                nextIntent.setAction(ACTION_SLIDESHOW_NEXT);
-                nextIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
-
-                PendingIntent alarmIntent = PendingIntent.getBroadcast(
-                        context,
-                        widgetId,
-                        nextIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                );
-
-                AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-                if (alarmManager != null) {
-                    try {
-                        alarmManager.setAndAllowWhileIdle(
-                                AlarmManager.RTC,
-                                System.currentTimeMillis() + speedMillis,
-                                alarmIntent
-                        );
-                    } catch (Exception ignored) {}
-                }
-            }
         }
     }
 }
