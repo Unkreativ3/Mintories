@@ -22,10 +22,11 @@ import com.example.photobook.ui.PhotoViewerActivity;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * RecyclerView-Adapter für die Fotobuch-Detailansicht (BookActivity).
- * Stellt heterogene Daten dar (Kapitel-Header und Fotos) und unterstützt Drag & Drop, Multi-Selection sowie Notiz-Indikatoren.
+ * Stellt heterogene Daten dar (Kapitel-Header, Fotos und Videos) und unterstützt Drag & Drop, Multi-Selection sowie Video-Badges und Notiz-Indikatoren.
  */
 public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -39,7 +40,7 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     }
 
     /**
-     * Listener für Änderungen des Auswahlzustands von Fotos.
+     * Listener für Änderungen des Auswahlzustands von Fotos/Videos.
      */
     public interface OnSelectionChangedListener {
         void onSelectionChanged();
@@ -164,6 +165,17 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                 );
             }
 
+            if (photoHolder.layoutVideoBadge != null) {
+                if (photo.isVideo) {
+                    photoHolder.layoutVideoBadge.setVisibility(View.VISIBLE);
+                    if (photoHolder.txtVideoDuration != null) {
+                        photoHolder.txtVideoDuration.setText(formatDuration(photo.durationMs));
+                    }
+                } else {
+                    photoHolder.layoutVideoBadge.setVisibility(View.GONE);
+                }
+            }
+
             photoHolder.itemView.setOnClickListener(v -> {
                 if (selectionMode) {
                     photo.selected = !photo.selected;
@@ -172,14 +184,12 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                     return;
                 }
 
-                ArrayList<String> uris = new ArrayList<>();
                 List<Long> photoIdList = new ArrayList<>();
                 int photoIndex = 0;
                 int startPos = 0;
 
                 for (BookItem bi : items) {
                     if (bi.type == BookItem.TYPE_PHOTO && bi.photo != null) {
-                        uris.add(bi.photo.uri);
                         photoIdList.add(bi.photo.id);
                         if (bi.photo.id == photo.id) {
                             startPos = photoIndex;
@@ -195,7 +205,6 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
                 Intent intent = new Intent(context, PhotoViewerActivity.class);
                 intent.putExtra("position", startPos);
-                intent.putStringArrayListExtra("uris", uris);
                 intent.putExtra("photoIds", photoIds);
                 context.startActivity(intent);
             });
@@ -208,6 +217,14 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
                 return true;
             });
         }
+    }
+
+    private String formatDuration(long ms) {
+        if (ms <= 0) return "0:00";
+        long totalSecs = ms / 1000;
+        long mins = totalSecs / 60;
+        long secs = totalSecs % 60;
+        return String.format(Locale.GERMANY, "%d:%02d", mins, secs);
     }
 
     @Override
@@ -330,6 +347,8 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         ImageView imgSelected;
         ImageView imgFavorite;
         ImageView imgNote;
+        View layoutVideoBadge;
+        TextView txtVideoDuration;
 
         public PhotoViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -337,6 +356,8 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
             imgSelected = itemView.findViewById(R.id.imgSelected);
             imgFavorite = itemView.findViewById(R.id.imgFavorite);
             imgNote = itemView.findViewById(R.id.imgNote);
+            layoutVideoBadge = itemView.findViewById(R.id.layoutVideoBadge);
+            txtVideoDuration = itemView.findViewById(R.id.txtVideoDuration);
         }
     }
 }

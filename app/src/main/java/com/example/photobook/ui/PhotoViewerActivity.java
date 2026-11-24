@@ -18,10 +18,14 @@ import com.example.photobook.data.PhotoBookRepository;
 import com.example.photobook.model.Photo;
 
 import java.util.ArrayList;
+import java.util.List;
 
+/**
+ * Vollbild-Betrachter für Fotos und Videos.
+ * Ermöglicht die Wiedergabe von Videos, das Ansehen von Bildern und das Erstellen von Medien-Notizen.
+ */
 public class PhotoViewerActivity extends AppCompatActivity {
 
-    private ArrayList<String> uris;
     private long[] photoIds;
     private PhotoBookRepository repository;
     private TextView txtPhotoNote;
@@ -34,7 +38,6 @@ public class PhotoViewerActivity extends AppCompatActivity {
 
         repository = new PhotoBookRepository(this);
 
-        uris = getIntent().getStringArrayListExtra("uris");
         photoIds = getIntent().getLongArrayExtra("photoIds");
         currentPosition = getIntent().getIntExtra("position", 0);
 
@@ -42,11 +45,17 @@ public class PhotoViewerActivity extends AppCompatActivity {
         txtPhotoNote = findViewById(R.id.txtPhotoNote);
         ImageView btnEditNote = findViewById(R.id.btnEditNote);
 
-        if (uris == null) {
-            uris = new ArrayList<>();
+        List<Photo> photoList = new ArrayList<>();
+        if (photoIds != null) {
+            for (long photoId : photoIds) {
+                Photo p = repository.getDatabase().photoDao().getPhoto(photoId);
+                if (p != null) {
+                    photoList.add(p);
+                }
+            }
         }
 
-        PhotoViewerAdapter adapter = new PhotoViewerAdapter(this, uris);
+        PhotoViewerAdapter adapter = new PhotoViewerAdapter(this, photoList);
         viewPager.setAdapter(adapter);
         viewPager.setCurrentItem(currentPosition, false);
 
@@ -76,12 +85,12 @@ public class PhotoViewerActivity extends AppCompatActivity {
             }
         }
         txtPhotoNote.setText("");
-        txtPhotoNote.setHint("Bildnotiz / Beschreibung hinzufügen...");
+        txtPhotoNote.setHint("Notiz / Beschreibung hinzufügen...");
     }
 
     private void showEditNoteDialog() {
         if (photoIds == null || currentPosition < 0 || currentPosition >= photoIds.length) {
-            Toast.makeText(this, "Notiz kann für dieses Bild nicht gespeichert werden", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Notiz kann für dieses Medium nicht gespeichert werden", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -99,7 +108,7 @@ public class PhotoViewerActivity extends AppCompatActivity {
         }
 
         new AlertDialog.Builder(this)
-                .setTitle("Bildnotiz bearbeiten")
+                .setTitle("Notiz bearbeiten")
                 .setView(input)
                 .setPositiveButton("Speichern", (dialog, which) -> {
                     photo.note = input.getText().toString().trim();

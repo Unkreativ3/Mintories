@@ -13,7 +13,7 @@ import com.example.photobook.model.PhotoBook;
                 PhotoBook.class,
                 Chapter.class
         },
-        version = 5,
+        version = 6,
         exportSchema = false
 )
 public abstract class AppDatabase

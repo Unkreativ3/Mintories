@@ -3,6 +3,7 @@ package com.example.photobook.ui;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -41,7 +42,7 @@ import java.util.List;
 
 /**
  * Detailansicht eines Fotobuchs.
- * Verwaltet Kapitel, Fotos, Schnellfilter, Drag & Drop sowie das Zuweisen von Coverbildern und Kapiteln.
+ * Verwaltet Kapitel, Fotos, Videos, Schnellfilter, Drag & Drop sowie das Zuweisen von Coverbildern und Kapiteln.
  */
 public class BookActivity extends AppCompatActivity {
 
@@ -80,6 +81,21 @@ public class BookActivity extends AppCompatActivity {
 
                             photo.uri = uri.toString();
                             photo.position = nextPosition++;
+
+                            String mimeType = getContentResolver().getType(uri);
+                            boolean isVideo = (mimeType != null && mimeType.startsWith("video/"));
+                            long durationMs = 0;
+                            if (isVideo) {
+                                try (MediaMetadataRetriever retriever = new MediaMetadataRetriever()) {
+                                    retriever.setDataSource(this, uri);
+                                    String durStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                                    if (durStr != null) {
+                                        durationMs = Long.parseLong(durStr);
+                                    }
+                                } catch (Exception ignored) {}
+                            }
+                            photo.isVideo = isVideo;
+                            photo.durationMs = durationMs;
 
                             viewModel.getRepository().insertPhoto(photo);
                         }
@@ -192,9 +208,10 @@ public class BookActivity extends AppCompatActivity {
             }
         });
 
+        btnAddPhotos.setText("Medien +");
         btnAddPhotos.setOnClickListener(v -> picker.launch(
                 new PickVisualMediaRequest.Builder()
-                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageAndVideo.INSTANCE)
                         .build()
         ));
 
@@ -228,8 +245,8 @@ public class BookActivity extends AppCompatActivity {
             if (selected.isEmpty()) return;
 
             new AlertDialog.Builder(this)
-                    .setTitle("Bilder löschen")
-                    .setMessage(selected.size() + " Bilder wirklich löschen?")
+                    .setTitle("Medien löschen")
+                    .setMessage(selected.size() + " Elemente wirklich löschen?")
                     .setPositiveButton("Ja", (d, which) -> {
                         for (Photo p : selected) {
                             viewModel.getRepository().deletePhoto(p);
@@ -450,7 +467,7 @@ public class BookActivity extends AppCompatActivity {
     private void showSetCoverDialog() {
         List<Photo> selected = adapter.getSelectedPhotos();
         if (selected.size() != 1) {
-            Toast.makeText(this, "Bitte genau ein Bild auswählen", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Bitte genau ein Element auswählen", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -527,7 +544,7 @@ public class BookActivity extends AppCompatActivity {
             btnUnfavoriteSelected.setVisibility(View.VISIBLE);
             btnSetCover.setVisibility(View.VISIBLE);
             btnAssignChapter.setVisibility(bookId == -1 ? View.GONE : View.VISIBLE);
-            btnDeleteSelected.setText(selectedCount + " Bilder löschen");
+            btnDeleteSelected.setText(selectedCount + " Elemente löschen");
         } else {
             layoutAddButtons.setVisibility(View.VISIBLE);
             btnDeleteSelected.setVisibility(View.GONE);

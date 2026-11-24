@@ -5,7 +5,7 @@ import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
 
 /**
- * Room-Entität für ein Foto.
+ * Room-Entität für ein Foto oder Video.
  * Gehört zu einem Fotobuch und optional zu einem Kapitel.
  */
 @Entity
@@ -25,6 +25,10 @@ public class Photo {
     public int position;
 
     public String note;
+
+    public boolean isVideo;
+
+    public long durationMs;
 
     @Ignore
     public boolean selected = false;
