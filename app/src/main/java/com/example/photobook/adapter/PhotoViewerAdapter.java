@@ -1,11 +1,16 @@
 package com.example.photobook.adapter;
 
 import android.content.Context;
+import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.SeekBar;
+import android.widget.TextView;
 import android.widget.VideoView;
 
 import androidx.annotation.NonNull;
@@ -16,9 +21,10 @@ import com.example.photobook.R;
 import com.example.photobook.model.Photo;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
- * ViewPager2-Adapter für die Vollbild-Anzeige und Wiedergabe von Fotos und Videos in PhotoViewerActivity.
+ * ViewPager2-Adapter für die Vollbild-Anzeige und Galerie-Wiedergabe von Fotos und Videos in PhotoViewerActivity.
  */
 public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -66,26 +72,86 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             Uri videoUri = Uri.parse(photo.uri);
             videoHolder.videoView.setVideoURI(videoUri);
 
-            videoHolder.btnPlayPause.setVisibility(View.VISIBLE);
             videoHolder.btnPlayPause.setImageResource(R.drawable.ic_play);
+            videoHolder.layoutVideoControls.setVisibility(View.VISIBLE);
+
+            if (videoHolder.updateProgressRunnable != null) {
+                videoHolder.handler.removeCallbacks(videoHolder.updateProgressRunnable);
+            }
+
+            videoHolder.updateProgressRunnable = new Runnable() {
+                @Override
+                public void run() {
+                    if (videoHolder.videoView != null && videoHolder.videoView.isPlaying()) {
+                        int pos = videoHolder.videoView.getCurrentPosition();
+                        videoHolder.seekBarVideo.setProgress(pos);
+                        videoHolder.txtCurrentTime.setText(formatDuration(pos));
+                        videoHolder.handler.postDelayed(this, 250);
+                    }
+                }
+            };
+
+            videoHolder.videoView.setOnPreparedListener(mp -> {
+                videoHolder.mediaPlayer = mp;
+                int duration = videoHolder.videoView.getDuration();
+                videoHolder.seekBarVideo.setMax(duration);
+                videoHolder.txtTotalTime.setText(formatDuration(duration));
+                videoHolder.txtCurrentTime.setText("0:00");
+                videoHolder.seekBarVideo.setProgress(0);
+            });
+
+            videoHolder.seekBarVideo.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    if (fromUser) {
+                        videoHolder.videoView.seekTo(progress);
+                        videoHolder.txtCurrentTime.setText(formatDuration(progress));
+                    }
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar seekBar) {}
+
+                @Override
+                public void onStopTrackingTouch(SeekBar seekBar) {}
+            });
 
             View.OnClickListener playToggleListener = v -> {
                 if (videoHolder.videoView.isPlaying()) {
                     videoHolder.videoView.pause();
                     videoHolder.btnPlayPause.setImageResource(R.drawable.ic_play);
-                    videoHolder.btnPlayPause.setVisibility(View.VISIBLE);
+                    videoHolder.handler.removeCallbacks(videoHolder.updateProgressRunnable);
                 } else {
                     videoHolder.videoView.start();
-                    videoHolder.btnPlayPause.setVisibility(View.GONE);
+                    videoHolder.btnPlayPause.setImageResource(R.drawable.ic_pause);
+                    videoHolder.handler.post(videoHolder.updateProgressRunnable);
                 }
             };
 
             videoHolder.btnPlayPause.setOnClickListener(playToggleListener);
-            videoHolder.videoView.setOnClickListener(playToggleListener);
+
+            videoHolder.videoView.setOnClickListener(v -> {
+                if (videoHolder.layoutVideoControls.getVisibility() == View.VISIBLE) {
+                    videoHolder.layoutVideoControls.setVisibility(View.GONE);
+                } else {
+                    videoHolder.layoutVideoControls.setVisibility(View.VISIBLE);
+                }
+            });
+
+            videoHolder.btnMute.setOnClickListener(v -> {
+                videoHolder.isMuted = !videoHolder.isMuted;
+                if (videoHolder.mediaPlayer != null) {
+                    float vol = videoHolder.isMuted ? 0f : 1f;
+                    videoHolder.mediaPlayer.setVolume(vol, vol);
+                }
+                videoHolder.btnMute.setImageResource(videoHolder.isMuted ? R.drawable.ic_volume_off : R.drawable.ic_volume_up);
+            });
 
             videoHolder.videoView.setOnCompletionListener(mp -> {
                 videoHolder.btnPlayPause.setImageResource(R.drawable.ic_play);
-                videoHolder.btnPlayPause.setVisibility(View.VISIBLE);
+                videoHolder.layoutVideoControls.setVisibility(View.VISIBLE);
+                videoHolder.handler.removeCallbacks(videoHolder.updateProgressRunnable);
+                videoHolder.seekBarVideo.setProgress(videoHolder.videoView.getDuration());
             });
         }
     }
@@ -95,10 +161,21 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         super.onViewRecycled(holder);
         if (holder instanceof VideoViewHolder) {
             VideoViewHolder videoHolder = (VideoViewHolder) holder;
+            if (videoHolder.handler != null && videoHolder.updateProgressRunnable != null) {
+                videoHolder.handler.removeCallbacks(videoHolder.updateProgressRunnable);
+            }
             if (videoHolder.videoView.isPlaying()) {
                 videoHolder.videoView.stopPlayback();
             }
         }
+    }
+
+    private static String formatDuration(long ms) {
+        if (ms <= 0) return "0:00";
+        long totalSecs = ms / 1000;
+        long mins = totalSecs / 60;
+        long secs = totalSecs % 60;
+        return String.format(Locale.GERMANY, "%d:%02d", mins, secs);
     }
 
     @Override
@@ -117,12 +194,26 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     static class VideoViewHolder extends RecyclerView.ViewHolder {
         VideoView videoView;
+        View layoutVideoControls;
         ImageView btnPlayPause;
+        SeekBar seekBarVideo;
+        TextView txtCurrentTime;
+        TextView txtTotalTime;
+        ImageView btnMute;
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable updateProgressRunnable;
+        MediaPlayer mediaPlayer;
+        boolean isMuted = false;
 
         public VideoViewHolder(View itemView) {
             super(itemView);
             videoView = itemView.findViewById(R.id.videoView);
+            layoutVideoControls = itemView.findViewById(R.id.layoutVideoControls);
             btnPlayPause = itemView.findViewById(R.id.btnPlayPause);
+            seekBarVideo = itemView.findViewById(R.id.seekBarVideo);
+            txtCurrentTime = itemView.findViewById(R.id.txtCurrentTime);
+            txtTotalTime = itemView.findViewById(R.id.txtTotalTime);
+            btnMute = itemView.findViewById(R.id.btnMute);
         }
     }
 }
