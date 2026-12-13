@@ -25,26 +25,52 @@ import java.util.Locale;
 
 /**
  * ViewPager2-Adapter für die Vollbild-Anzeige und Galerie-Wiedergabe von Fotos und Videos in PhotoViewerActivity.
+ * Unterstützt zoombare Bilder sowie Videowiedergabe mit Seekbar-Zeitleiste, Mute-Funktion und Steuerungselementen.
  */
 public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
+    /** ViewType für Standard-Fotos. */
     public static final int TYPE_PHOTO = 0;
+
+    /** ViewType für Videoinhalte. */
     public static final int TYPE_VIDEO = 1;
 
+    /** Anwendungskontext. */
     private final Context context;
+
+    /** Liste aller darzustellenden Medien. */
     private final List<Photo> photos;
 
+    /**
+     * Erstellt eine neue Instanz des PhotoViewerAdapters.
+     *
+     * @param context Anwendungskontext.
+     * @param photos Liste aller anzuzeigenden Medien.
+     */
     public PhotoViewerAdapter(Context context, List<Photo> photos) {
         this.context = context;
         this.photos = photos;
     }
 
+    /**
+     * Ermittelt den ViewType für ein Anzeigeelement (Foto vs. Video).
+     *
+     * @param position Position in der Medienliste.
+     * @return {@link #TYPE_VIDEO} bei Videos, sonst {@link #TYPE_PHOTO}.
+     */
     @Override
     public int getItemViewType(int position) {
         Photo photo = photos.get(position);
         return (photo != null && photo.isVideo) ? TYPE_VIDEO : TYPE_PHOTO;
     }
 
+    /**
+     * Erstellt den passenden ViewHolder für ein Foto oder Video.
+     *
+     * @param parent Das Eltern-ViewGroup.
+     * @param viewType Der ViewType des Eintrags.
+     * @return {@link PhotoViewHolder} oder {@link VideoViewHolder}.
+     */
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -57,6 +83,13 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
     }
 
+    /**
+     * Bindet ein Foto oder Video an das jeweilige ViewHolder-Layout.
+     * Konfiguriert bei Videos die SeekBar, Mute-Toggle, Zeitanzeigen und Handler für den Wiedergabefortschritt.
+     *
+     * @param holder Der ViewHolder.
+     * @param position Die Position in der Medienliste.
+     */
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         Photo photo = photos.get(position);
@@ -156,6 +189,11 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
     }
 
+    /**
+     * Stoppt die Videowiedergabe und entfernt alle Handler-Runnables, wenn ein ViewHolder recycelt wird.
+     *
+     * @param holder Der zu recycelnde ViewHolder.
+     */
     @Override
     public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
         super.onViewRecycled(holder);
@@ -170,6 +208,12 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
     }
 
+    /**
+     * Formatiert Millisekunden in das Zeitformat MM:SS.
+     *
+     * @param ms Dauer in Millisekunden.
+     * @return Formatisierter Laufzeit-String.
+     */
     private static String formatDuration(long ms) {
         if (ms <= 0) return "0:00";
         long totalSecs = ms / 1000;
@@ -178,11 +222,19 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         return String.format(Locale.GERMANY, "%d:%02d", mins, secs);
     }
 
+    /**
+     * Liefert die Gesamtzahl aller Medien.
+     *
+     * @return Anzahl der Elemente.
+     */
     @Override
     public int getItemCount() {
         return photos != null ? photos.size() : 0;
     }
 
+    /**
+     * ViewHolder für die Fotoanzeige.
+     */
     static class PhotoViewHolder extends RecyclerView.ViewHolder {
         ImageView imageView;
 
@@ -192,6 +244,9 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
     }
 
+    /**
+     * ViewHolder für die Videoanzeige inklusive Bedienelementen und Galerie-Zeitleiste.
+     */
     static class VideoViewHolder extends RecyclerView.ViewHolder {
         VideoView videoView;
         View layoutVideoControls;

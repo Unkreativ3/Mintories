@@ -41,8 +41,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Detailansicht eines Fotobuchs.
- * Verwaltet Kapitel, Fotos, Videos, Schnellfilter, Drag & Drop sowie das Zuweisen von Coverbildern und Kapiteln.
+ * Detailansicht eines spezifischen Fotobuchs (BookActivity).
+ * Stellt Kapitel und Medien (Fotos & Videos) in einem 3-Spalten-Grid dar,
+ * steuert Filter-Chips, Drag & Drop, Erstellung/Löschung von Kapiteln sowie das Zuweisen von Coverbildern.
  */
 public class BookActivity extends AppCompatActivity {
 
@@ -103,6 +104,12 @@ public class BookActivity extends AppCompatActivity {
                         updateWidgets();
                     });
 
+    /**
+     * Initialisiert die Activity, richtet Toolbar, Filter-Chips, LayoutManager,
+     * Drag-and-Drop per ItemTouchHelper sowie LiveData-Observer ein.
+     *
+     * @param savedInstanceState Gespeicherter Zustand der Activity.
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -313,6 +320,9 @@ public class BookActivity extends AppCompatActivity {
         updateWidgets();
     }
 
+    /**
+     * Öffnet den Kapitel-Sortierdialog zum Umsortieren per Drag & Drop.
+     */
     private void showReorderChaptersDialog() {
         List<Chapter> chapters = viewModel.getRepository().getChapters(bookId);
         if (chapters.size() < 2) {
@@ -369,6 +379,9 @@ public class BookActivity extends AppCompatActivity {
                 .show();
     }
 
+    /**
+     * Zeigt einen Dialog zum Erstellen eines neuen Kapitels an.
+     */
     private void showAddChapterDialog() {
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_chapter, null);
         EditText editTitle = dialogView.findViewById(R.id.editChapterTitle);
@@ -393,6 +406,11 @@ public class BookActivity extends AppCompatActivity {
                 .show();
     }
 
+    /**
+     * Zeigt einen Dialog zum Bearbeiten eines bestehenden Kapitels an.
+     *
+     * @param chapter Das zu bearbeitende Kapitel.
+     */
     private void showEditChapterDialog(Chapter chapter) {
         if (chapter.id == 0) return;
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_chapter, null);
@@ -424,6 +442,11 @@ public class BookActivity extends AppCompatActivity {
                 .show();
     }
 
+    /**
+     * Zeigt einen Bestätigungsdialog zum Löschen eines Kapitels an.
+     *
+     * @param chapter Das zu löschende Kapitel.
+     */
     private void showDeleteChapterDialog(Chapter chapter) {
         if (chapter.id == 0) return;
         new AlertDialog.Builder(this)
@@ -434,6 +457,9 @@ public class BookActivity extends AppCompatActivity {
                 .show();
     }
 
+    /**
+     * Zeigt einen Dialog zur Kapitelzuweisung für alle aktuell ausgewählten Medien an.
+     */
     private void showAssignChapterDialog() {
         List<Photo> selected = adapter.getSelectedPhotos();
         if (selected.isEmpty()) return;
@@ -464,6 +490,9 @@ public class BookActivity extends AppCompatActivity {
                 .show();
     }
 
+    /**
+     * Zeigt einen Auswahldialog zum Festlegen des Fotobuch- oder Kapitel-Coverbildes an.
+     */
     private void showSetCoverDialog() {
         List<Photo> selected = adapter.getSelectedPhotos();
         if (selected.size() != 1) {
@@ -521,6 +550,9 @@ public class BookActivity extends AppCompatActivity {
                 .show();
     }
 
+    /**
+     * Speichert die geänderten Positionen und Kapitelzuweisungen aller Medien in der Datenbank ab.
+     */
     private void savePhotoPositions() {
         if (adapter == null) return;
         List<BookItem> currentItems = adapter.getItems();
@@ -534,6 +566,9 @@ public class BookActivity extends AppCompatActivity {
         updateWidgets();
     }
 
+    /**
+     * Schaltet die Sichtbarkeit der Aktions-Buttons basierend auf der Anzahl ausgewählter Medien um.
+     */
     private void updateActionButtons() {
         int selectedCount = adapter != null ? adapter.getSelectedCount() : 0;
 
@@ -555,6 +590,9 @@ public class BookActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Löst das Aktualisieren aller platzierten Startbildschirm-Widgets aus.
+     */
     private void updateWidgets() {
         AppWidgetManager manager = AppWidgetManager.getInstance(this);
         ComponentName componentName = new ComponentName(this, PhotoBookWidgetProvider.class);

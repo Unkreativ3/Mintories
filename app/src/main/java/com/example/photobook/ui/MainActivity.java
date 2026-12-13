@@ -1,4 +1,4 @@
-package com.example.photobook;
+package com.example.photobook.ui;
 
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -14,14 +14,16 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.photobook.R;
 import com.example.photobook.adapter.BookAdapter;
 import com.example.photobook.model.PhotoBook;
 import com.example.photobook.viewmodel.MainViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
 
 /**
- * Hauptübersicht der Anwendung (Main Activity).
- * Zeigt die Liste aller Fotobücher inklusive Such- und Sortierfunktionen an.
+ * Hauptbildschirm der Mintories-Anwendung (Launcher Activity).
+ * Stellt die Fotobuch-Übersichtsliste bereit und ermöglicht Suchen, Sortieren sowie
+ * das Erstellen, Umbenennen und Löschen von Fotobüchern im MVVM-Muster.
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -30,6 +32,10 @@ public class MainActivity extends AppCompatActivity {
     private MainViewModel viewModel;
     private String currentSearchText = "";
 
+    /**
+     * Initialisiert die Activity, verknüpft UI-Elemente, richtet LiveData-Observer ein
+     * und verbindet Such- sowie Sortierevents.
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -46,7 +52,7 @@ public class MainActivity extends AppCompatActivity {
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
         viewModel.getBooksLiveData().observe(this, books -> {
             if (books == null || books.isEmpty()) {
-                txtEmptyBooks.setText(currentSearchText.isEmpty() ? "📚 Noch keine Fotobücher vorhanden" : "🔍 Keine Fotobücher gefunden");
+                txtEmptyBooks.setText(currentSearchText.isEmpty() ? "Noch keine Fotobücher vorhanden" : "Keine Fotobücher gefunden");
                 txtEmptyBooks.setVisibility(View.VISIBLE);
                 booksRecycler.setVisibility(View.GONE);
             } else {
@@ -112,12 +118,18 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Lädt die Fotobücher beim Wiederaufnehmen der Activity neu aus der Datenbank.
+     */
     @Override
     protected void onResume() {
         super.onResume();
         viewModel.loadBooks();
     }
 
+    /**
+     * Zeigt einen Bestätigungsdialog zum Löschen eines Fotobuchs an.
+     */
     private void showDeleteDialog(PhotoBook book) {
         new AlertDialog.Builder(this)
                 .setTitle("Fotobuch löschen")
@@ -127,6 +139,9 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
+    /**
+     * Zeigt einen Dialog zum Umbenennen eines bestehenden Fotobuchs an.
+     */
     private void showRenameDialog(PhotoBook book) {
         EditText input = new EditText(this);
         input.setText(book.name);
@@ -134,7 +149,7 @@ public class MainActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("Umbenennen")
                 .setView(input)
-                .setPositiveButton("Speichern", (d, which) -> {
+                .setPositiveButton("Speichern", (dialog, which) -> {
                     String newName = input.getText().toString().trim();
                     if (!newName.isEmpty()) {
                         viewModel.renameBook(book, newName);
@@ -143,6 +158,9 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
+    /**
+     * Zeigt einen Auswahldialog für die Sortierreihenfolge der Fotobücher an.
+     */
     private void showSortDialog() {
         String[] options = {
                 "Neueste zuerst",

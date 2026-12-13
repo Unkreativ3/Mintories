@@ -59,13 +59,6 @@ public class BookViewModel extends AndroidViewModel {
     }
 
     /**
-     * Liefert den aktuell aktiven Filtermodus.
-     */
-    public FilterMode getFilterMode() {
-        return filterMode;
-    }
-
-    /**
      * Setzt den Filtermodus und lädt die Elemente neu.
      */
     public void setFilterMode(FilterMode filterMode) {
@@ -125,9 +118,20 @@ public class BookViewModel extends AndroidViewModel {
                 }
 
                 if (!searchQuery.isEmpty()) {
-                    if ((chapter.title != null && chapter.title.toLowerCase().contains(searchQuery)) ||
-                        (chapter.subtitle != null && chapter.subtitle.toLowerCase().contains(searchQuery)) ||
-                        (chapter.notes != null && chapter.notes.toLowerCase().contains(searchQuery))) {
+                    boolean chapterMatch = (chapter.title != null && chapter.title.toLowerCase().contains(searchQuery)) ||
+                            (chapter.subtitle != null && chapter.subtitle.toLowerCase().contains(searchQuery)) ||
+                            (chapter.notes != null && chapter.notes.toLowerCase().contains(searchQuery));
+
+                    if (!chapterMatch) {
+                        for (Photo p : allPhotos) {
+                            if (p.chapterId != null && p.chapterId == chapter.id && p.note != null && p.note.toLowerCase().contains(searchQuery)) {
+                                chapterMatch = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (chapterMatch) {
                         collapsedChapterIds.remove(chapter.id);
                     }
                 }

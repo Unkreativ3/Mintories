@@ -11,44 +11,40 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.PhotoBook">
+
         <activity android:name=".ui.BookActivity"/>
+
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.MainActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".ui.PhotoViewerActivity"/>
 
+        <activity android:name=".ui.PhotoViewerActivity"/>
 
         <receiver
             android:name=".widget.PhotoBookWidgetProvider"
             android:exported="false">
-
             <intent-filter>
-
-                <action
-                    android:name=
-                        "android.appwidget.action.APPWIDGET_UPDATE"/>
-
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
             </intent-filter>
-
             <meta-data
-                android:name=
-                    "android.appwidget.provider"
-                android:resource=
-                    "@xml/photobook_widget_info"/>
+                android:name="android.appwidget.provider"
+                android:resource="@xml/photobook_widget_info"/>
         </receiver>
 
         <activity
-            android:name=
-                ".widget.PhotoBookWidgetConfigureActivity"
-            android:exported="true"/>
+            android:name=".widget.PhotoBookWidgetConfigureActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
+
     </application>
 
 </manifest>

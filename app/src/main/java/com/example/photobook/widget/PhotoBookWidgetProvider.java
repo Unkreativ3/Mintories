@@ -24,13 +24,21 @@ import java.io.InputStream;
 import java.util.List;
 
 /**
- * AppWidgetProvider für das Mintories Fotobuch-Widget.
- * Zeigt Bilder aus einem gewählten Fotobuch oder den Favoriten auf dem Startbildschirm an.
+ * AppWidgetProvider für das Mintories Fotobuch-Widget auf dem Startbildschirm.
+ * Lädt speichereffizient (per inSampleSize = 4) Medien eines Fotobuchs und wechselt
+ * bei jeder Aktualisierung zum nächsten Medium. Ein Tippen öffnet direkt die BookActivity.
  */
 public class PhotoBookWidgetProvider extends AppWidgetProvider {
 
+    /** Action-String für manuelle Widget-Aktualisierungs-Intents. */
     public static final String ACTION_SLIDESHOW_NEXT = "com.example.photobook.ACTION_SLIDESHOW_NEXT";
 
+    /**
+     * Verarbeitet eingehende Broadcast-Intents für das Widget.
+     *
+     * @param context Der Anwendungskontext.
+     * @param intent Der empfangene Intent.
+     */
     @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
@@ -43,6 +51,15 @@ public class PhotoBookWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    /**
+     * Wichtigste Lifecycle-Methode des Widgets. Lädt das nächste Medium aus dem Repository,
+     * skaliert das Bild speichereffizient (inSampleSize = 4), korrigiert die EXIF-Rotation
+     * und verknüpft einen PendingIntent zur Navigation in die BookActivity.
+     *
+     * @param context Der Anwendungskontext.
+     * @param appWidgetManager Der AppWidgetManager der Android-Laufzeitumgebung.
+     * @param appWidgetIds IDs aller aktuell auf dem Homescreen platzierten Instanzen dieses Widgets.
+     */
     @Override
     public void onUpdate(
             Context context,

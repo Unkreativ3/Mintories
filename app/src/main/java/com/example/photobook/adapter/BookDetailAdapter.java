@@ -26,7 +26,8 @@ import java.util.Locale;
 
 /**
  * RecyclerView-Adapter für die Fotobuch-Detailansicht (BookActivity).
- * Stellt heterogene Daten dar (Kapitel-Header, Fotos und Videos) und unterstützt Drag & Drop, Multi-Selection sowie Video-Badges und Notiz-Indikatoren.
+ * Stellt heterogene Daten dar (Kapitel-Header, Fotos und Videos) und unterstützt Drag & Drop,
+ * Multi-Selection sowie Video-Badges und Notiz-Indikatoren.
  */
 public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -34,26 +35,63 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
      * Listener für Aktionen an einem Kapitel (Bearbeiten, Löschen, Ein-/Ausklappen).
      */
     public interface OnChapterActionListener {
+        /**
+         * Wird aufgerufen, wenn ein Kapitel bearbeitet werden soll.
+         */
         void onEdit(Chapter chapter);
+
+        /**
+         * Wird aufgerufen, wenn ein Kapitel gelöscht werden soll.
+         *
+         * @param chapter Das zu löschende Kapitel.
+         */
         void onDelete(Chapter chapter);
+
+        /**
+         * Wird aufgerufen, wenn ein Kapitel ein- oder ausgeklappt werden soll.
+         *
+         * @param chapter Das umzuschaltende Kapitel.
+         */
         void onToggleExpand(Chapter chapter);
     }
 
     /**
-     * Listener für Änderungen des Auswahlzustands von Fotos/Videos.
+     * Listener für Änderungen des Auswahlzustands von Fotos/Videos im Mehrfachauswahl-Modus.
      */
     public interface OnSelectionChangedListener {
+        /**
+         * Wird aufgerufen, wenn sich die Anzahl ausgewählter Medien geändert hat.
+         */
         void onSelectionChanged();
     }
 
+    /** Anwendungskontext. */
     private final Context context;
+
+    /** Heterogene Datenliste (Kapitel-Header & Medien). */
     private final List<BookItem> items;
+
+    /** Room-Datenbankreferenz. */
     private final AppDatabase db;
+
+    /** Listener für Kapitel-Aktionen. */
     private final OnChapterActionListener chapterActionListener;
+
+    /** Listener für Auswahllisten-Änderungen. */
     private final OnSelectionChangedListener selectionListener;
 
+    /** Status, ob sich die Liste aktuell im Mehrfachauswahl-Modus befindet. */
     private boolean selectionMode = false;
 
+    /**
+     * Erstellt eine neue Instanz des BookDetailAdapters.
+     *
+     * @param context Anwendungskontext.
+     * @param items Liste aller darzustellenden BookItems.
+     * @param db AppDatabase-Instanz.
+     * @param chapterActionListener Callback für Kapitelaktionen.
+     * @param selectionListener Callback für Mehrfachauswahl.
+     */
     public BookDetailAdapter(
             Context context,
             List<BookItem> items,
@@ -68,11 +106,24 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         this.selectionListener = selectionListener;
     }
 
+    /**
+     * Liefert den ViewType an der jeweiligen Position (Kapitel-Header oder Foto/Video).
+     *
+     * @param position Die Position in der Liste.
+     * @return {@link BookItem#TYPE_CHAPTER_HEADER} oder {@link BookItem#TYPE_PHOTO}.
+     */
     @Override
     public int getItemViewType(int position) {
         return items.get(position).type;
     }
 
+    /**
+     * Erstellt den passenden ViewHolder basierend auf dem ViewType.
+     *
+     * @param parent Das Eltern-ViewGroup.
+     * @param viewType Typ des Views.
+     * @return {@link ChapterViewHolder} oder {@link PhotoViewHolder}.
+     */
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -85,6 +136,12 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         }
     }
 
+    /**
+     * Bindet die Daten an den jeweiligen ViewHolder (Kapitel-Header oder Foto/Video).
+     *
+     * @param holder Der ViewHolder.
+     * @param position Die Position in der Liste.
+     */
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         BookItem item = items.get(position);
@@ -219,6 +276,12 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         }
     }
 
+    /**
+     * Formatiert eine Laufzeit in Millisekunden in das String-Format MM:SS (z. B. "0:15").
+     *
+     * @param ms Dauer in Millisekunden.
+     * @return Formatisierte Zeitangabe.
+     */
     private String formatDuration(long ms) {
         if (ms <= 0) return "0:00";
         long totalSecs = ms / 1000;
@@ -227,6 +290,11 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         return String.format(Locale.GERMANY, "%d:%02d", mins, secs);
     }
 
+    /**
+     * Liefert die Gesamtzahl aller sichtbaren BookItems.
+     *
+     * @return Anzahl der Einträge.
+     */
     @Override
     public int getItemCount() {
         return items.size();
@@ -234,13 +302,15 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
     /**
      * Liefert die aktuelle Liste von BookItems.
+     *
+     * @return Liste aller darzustellenden BookItems.
      */
     public List<BookItem> getItems() {
         return items;
     }
 
     /**
-     * Hebt die Mehrfachauswahl aller Fotos auf.
+     * Hebt die Mehrfachauswahl aller Fotos/Videos auf.
      */
     public void clearSelection() {
         selectionMode = false;
@@ -253,7 +323,9 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     }
 
     /**
-     * Liefert die Anzahl aktuell ausgewählter Fotos.
+     * Liefert die Anzahl aktuell ausgewählter Fotos/Videos.
+     *
+     * @return Anzahl ausgewählter Elemente.
      */
     public int getSelectedCount() {
         int count = 0;
@@ -266,7 +338,9 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     }
 
     /**
-     * Liefert eine Liste aller aktuell ausgewählten Fotos.
+     * Liefert eine Liste aller aktuell ausgewählten Fotos/Videos.
+     *
+     * @return Liste ausgewählter Photo-Objekte.
      */
     public List<Photo> getSelectedPhotos() {
         List<Photo> selected = new ArrayList<>();
@@ -280,6 +354,9 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
 
     /**
      * Verarbeitet das Verschieben eines Fotos per Drag & Drop (auch über Kapitelgrenzen hinweg).
+     *
+     * @param fromPosition Ursprüngliche Position im Grid.
+     * @param toPosition Zielposition im Grid.
      */
     public void onItemMove(int fromPosition, int toPosition) {
         if (fromPosition < 0 || toPosition < 0 || fromPosition >= items.size() || toPosition >= items.size()) {
@@ -304,6 +381,12 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         updateMovedPhotoChapter(toPosition);
     }
 
+    /**
+     * Ermittelt nach einem Drag & Drop Move das neue Zielkapitel für das verschobene Medium
+     * basierend auf dem vorhergehenden Kapitel-Header.
+     *
+     * @param position Neue Position des Mediums in der Liste.
+     */
     private void updateMovedPhotoChapter(int position) {
         BookItem item = items.get(position);
         if (item.type != BookItem.TYPE_PHOTO || item.photo == null) return;
@@ -321,15 +404,36 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         item.photo.chapterId = newChapterId;
     }
 
+    /**
+     * ViewHolder-Klasse für einen Kapitel-Header.
+     */
     static class ChapterViewHolder extends RecyclerView.ViewHolder {
+        /** ImageView für das Kapitel-Coverbild. */
         ImageView imgCover;
+
+        /** TextView für den Kapiteltitel. */
         TextView txtTitle;
+
+        /** TextView für den Kapitel-Untertitel. */
         TextView txtSubtitle;
+
+        /** TextView für die Kapitelnotizen. */
         TextView txtNotes;
+
+        /** ImageView für den Ein-/Ausklapp-Pfeil. */
         ImageView imgExpand;
+
+        /** Button zum Bearbeiten des Kapitels. */
         ImageView btnEdit;
+
+        /** Button zum Löschen des Kapitels. */
         ImageView btnDelete;
 
+        /**
+         * Erstellt einen neuen ChapterViewHolder.
+         *
+         * @param itemView Das Root-View des Kapitel-Header-Layouts.
+         */
         public ChapterViewHolder(@NonNull View itemView) {
             super(itemView);
             imgCover = itemView.findViewById(R.id.imgChapterCover);
@@ -342,14 +446,33 @@ public class BookDetailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
         }
     }
 
+    /**
+     * ViewHolder-Klasse für ein Foto- oder Video-Item in der Rasteransicht.
+     */
     static class PhotoViewHolder extends RecyclerView.ViewHolder {
+        /** ImageView für das Foto/Video-Vorschaubild. */
         ImageView imageView;
+
+        /** ImageView-Badge für den Mehrfachauswahl-Status. */
         ImageView imgSelected;
+
+        /** ImageView-Badge für den Favoriten-Status. */
         ImageView imgFavorite;
+
+        /** ImageView-Badge für vorhandene Mediennotizen. */
         ImageView imgNote;
+
+        /** Container-View für das Video-Badge (Play-Icon + Dauer). */
         View layoutVideoBadge;
+
+        /** TextView zur Anzeige der Videodauer (z. B. "0:15"). */
         TextView txtVideoDuration;
 
+        /**
+         * Erstellt einen neuen PhotoViewHolder.
+         *
+         * @param itemView Das Root-View des Foto/Video-Item Layouts.
+         */
         public PhotoViewHolder(@NonNull View itemView) {
             super(itemView);
             imageView = itemView.findViewById(R.id.imageView);

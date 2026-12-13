@@ -30,23 +30,37 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * RecyclerView-Adapter für die Hauptübersicht der Fotobücher (MainActivity).
- * Stellt die Fotobücher dar und zeigt Suchtreffer-Vorschauen innerhalb von Kapiteln/Notizen an.
+ * RecyclerView-Adapter für die Hauptübersicht der Fotobücher in MainActivity.
+ * Rendert Fotobuch-Karten mit Buchtiteln, Erstellungsdatum, Anzahl der enthaltenen Medien,
+ * dynamischen Coverbildern sowie hervorgehobenen Suchtreffer-Snippets bei aktiver Volltextsuche.
  */
 public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
 
     /**
-     * Listener für Aktionen wie Umbenennen oder Löschen eines Fotobuchs.
+     * Listener-Interface für Kontextaktionen auf einem Fotobuch (Umbenennen oder Löschen).
      */
     public interface OnBookActionListener {
+        /**
+         * Wird aufgerufen, wenn ein Fotobuch umbenannt werden soll.
+         */
         void onRename(PhotoBook book);
+
+        /**
+         * Wird aufgerufen, wenn ein Fotobuch gelöscht werden soll.
+         */
         void onDelete(PhotoBook book);
     }
 
+    /**
+     * Hilfsklasse zur Abbildung von Suchtreffern innerhalb von Kapiteltiteln, Untertiteln, Notizen oder Mediennotizen.
+     */
     private static class SearchMatchItem {
         long chapterId;
         String displayText;
 
+        /**
+         * Erstellt ein neues SearchMatchItem.
+         */
         SearchMatchItem(long chapterId, String displayText) {
             this.chapterId = chapterId;
             this.displayText = displayText;
@@ -60,6 +74,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
 
     private String currentSearchQuery = "";
 
+    /**
+     * Erstellt eine neue Instanz des BookAdapters.
+     */
     public BookAdapter(
             Context context,
             List<PhotoBook> books,
@@ -73,13 +90,16 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
     }
 
     /**
-     * Setzt die aktuelle Suchanfrage für Highlighting & Trefferanzeige.
+     * Setzt die aktuelle Suchanfrage für Highlighting und Trefferanzeige und aktualisiert die Liste.
      */
     public void setSearchQuery(String query) {
         this.currentSearchQuery = (query != null) ? query.trim().toLowerCase(Locale.GERMANY) : "";
         notifyDataSetChanged();
     }
 
+    /**
+     * Erstellt einen neuen ViewHolder für eine Fotobuch-Karte.
+     */
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -87,6 +107,10 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
         return new ViewHolder(view);
     }
 
+    /**
+     * Bindet die Daten eines Fotobuchs an das ViewHolder-Layout.
+     * Ermittelt die Anzahl der enthaltenen Medien, lädt das passende Coverbild via Glide,
+     * führt bei aktiver Suchanfrage eine Trefferanalyse durch und verknüpft Klick- & LongClick-Events.     */
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         PhotoBook book = books.get(position);
@@ -158,6 +182,17 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
                     List<String> noteSnippets = createAllNoteSnippets(c.notes, currentSearchQuery);
                     for (String snippet : noteSnippets) {
                         matchItems.add(new SearchMatchItem(c.id, "Kapitel \"" + chapterName + "\" (Notiz): \"" + snippet + "\""));
+                    }
+                }
+            }
+
+            List<Photo> allPhotos = db.photoDao().getPhotos(book.id);
+            for (Photo p : allPhotos) {
+                if (p.note != null && p.note.toLowerCase(Locale.GERMANY).contains(currentSearchQuery)) {
+                    long targetChapId = p.chapterId != null ? p.chapterId : 0;
+                    List<String> photoSnippets = createAllNoteSnippets(p.note, currentSearchQuery);
+                    for (String snippet : photoSnippets) {
+                        matchItems.add(new SearchMatchItem(targetChapId, "Bildnotiz: \"" + snippet + "\""));
                     }
                 }
             }
@@ -236,6 +271,10 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
         }
     }
 
+    /**
+     * Durchsucht einen Volltext per Regular Expression nach Vorkommen der Suchanfrage
+     * und schneidet kurze Text-Snippets (Kontext mit vorangestellten und nachfolgenden Auslassungszeichen "...") heraus.
+     */
     private List<String> createAllNoteSnippets(String fullText, String query) {
         List<String> snippets = new ArrayList<>();
         if (fullText == null || query == null || query.trim().isEmpty()) return snippets;
@@ -269,11 +308,18 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
         return snippets;
     }
 
+    /**
+     * Liefert die Gesamtzahl aller anzuzeigenden Fotobücher.
+     */
     @Override
     public int getItemCount() {
         return books.size();
     }
 
+    /**
+     * ViewHolder-Klasse für eine Fotobuch-Karte in der Übersicht.
+     * Kapselt die UI-Elemente für Buchtitel, Medienanzahl, Suchtreffer-Info, Erstellungsdatum und Cover-ImageView.
+     */
     static class ViewHolder extends RecyclerView.ViewHolder {
         TextView txtBookName;
         TextView txtPhotoCount;
@@ -281,6 +327,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.ViewHolder> {
         TextView txtDate;
         ImageView imgCover;
 
+        /**
+         * Erstellt einen neuen ViewHolder und verknüpft die View-IDs des Layouts.
+         */
         public ViewHolder(View itemView) {
             super(itemView);
             txtBookName = itemView.findViewById(R.id.txtBookName);

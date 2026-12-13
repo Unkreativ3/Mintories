@@ -7,6 +7,10 @@ import com.example.photobook.model.Chapter;
 import com.example.photobook.model.Photo;
 import com.example.photobook.model.PhotoBook;
 
+/**
+ * Zentrale Room-Datenbankklasse für die Mintories-Anwendung.
+ * Dient als SQLite-Abstraktionsschicht und verwaltet die Entitäten
+ */
 @Database(
         entities = {
                 Photo.class,

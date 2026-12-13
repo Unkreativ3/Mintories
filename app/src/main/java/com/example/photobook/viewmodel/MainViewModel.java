@@ -9,6 +9,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.example.photobook.data.PhotoBookRepository;
 import com.example.photobook.model.Chapter;
+import com.example.photobook.model.Photo;
 import com.example.photobook.model.PhotoBook;
 
 import java.util.ArrayList;
@@ -67,7 +68,7 @@ public class MainViewModel extends AndroidViewModel {
 
     /**
      * Filtert die Fotobücher basierend auf dem eingegebenen Suchtext.
-     * Durchsucht auch Kapitelüberschriften, Untertitel und Notizen.
+     * Durchsucht Buchtitel, Kapitelüberschriften, Untertitel, Notizen sowie Medien-Notizen.
      */
     public void filterBooks(String searchText) {
         currentSearchText = searchText != null ? searchText : "";
@@ -93,6 +94,16 @@ public class MainViewModel extends AndroidViewModel {
                         (c.notes != null && c.notes.toLowerCase().contains(query))) {
                         match = true;
                         break;
+                    }
+                }
+
+                if (!match) {
+                    List<Photo> photos = repository.getPhotos(book.id);
+                    for (Photo p : photos) {
+                        if (p.note != null && p.note.toLowerCase().contains(query)) {
+                            match = true;
+                            break;
+                        }
                     }
                 }
             }

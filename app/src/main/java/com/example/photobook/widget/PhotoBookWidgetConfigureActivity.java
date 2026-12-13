@@ -16,20 +16,27 @@ import com.example.photobook.model.PhotoBook;
 import java.util.List;
 
 /**
- * Konfigurations-Activity für das Fotobuch-Widget.
- * Erlaubt es dem Benutzer, das anzuzeigende Fotobuch (oder Favoriten) auszuwählen.
+ * Konfigurations-Activity für das Fotobuch-Widget auf dem Startbildschirm.
+ * Wird vom Android-System gestartet, sobald der Nutzer ein Fotobuch-Widget platziert,
+ * und ermöglicht die Auswahl des anzuzeigenden Fotobuchs (oder der Favoriten).
  */
 public class PhotoBookWidgetConfigureActivity extends AppCompatActivity {
 
+    /** ID des zu konfigurierenden Android-Widgets. */
     private int appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
-    private PhotoBookRepository repository;
 
+    /**
+     * Initialisiert die Konfigurations-Activity, liest die AppWidgetId aus den Intent-Extras,
+     * stellt die Fotobuch-Auswahlliste bereit und speichert die Konfiguration in den SharedPreferences.
+     *
+     * @param savedInstanceState Gespeicherter Zustand der Activity.
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_widget_config);
 
-        repository = new PhotoBookRepository(this);
+        PhotoBookRepository repository = new PhotoBookRepository(this);
 
         Intent intent = getIntent();
         Bundle extras = intent.getExtras();

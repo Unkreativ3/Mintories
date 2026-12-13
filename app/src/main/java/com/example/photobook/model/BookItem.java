@@ -2,7 +2,7 @@ package com.example.photobook.model;
 
 /**
  * Wrapper-Klasse für heterogene RecyclerView-Einträge in der Fotobuch-Detailansicht.
- * Kapselt entweder ein {@link Chapter} (Header) oder ein {@link Photo}.
+ * Kapselt entweder ein Chapter oder ein Foto.
  */
 public class BookItem {
     public static final int TYPE_CHAPTER_HEADER = 0;

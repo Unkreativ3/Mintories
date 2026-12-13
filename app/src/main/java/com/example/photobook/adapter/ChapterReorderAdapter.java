@@ -18,8 +18,14 @@ import com.example.photobook.model.Chapter;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Adapter für das Umsortieren von Kapiteln per Drag & Drop im Dialog "Kapitel ordnen".
+ */
 public class ChapterReorderAdapter extends RecyclerView.Adapter<ChapterReorderAdapter.ViewHolder> {
 
+    /**
+     * Listener zum Auslösen der Drag-Geste beim Berühren des Drag-Griffs.
+     */
     public interface OnStartDragListener {
         void onStartDrag(RecyclerView.ViewHolder viewHolder);
     }
@@ -82,10 +88,16 @@ public class ChapterReorderAdapter extends RecyclerView.Adapter<ChapterReorderAd
         return chapters.size();
     }
 
+    /**
+     * Liefert die umsortierte Kapitel-Liste.
+     */
     public List<Chapter> getChapters() {
         return chapters;
     }
 
+    /**
+     * Führt den Positionstausch zweier Kapitel in der Liste durch.
+     */
     public void onItemMove(int fromPosition, int toPosition) {
         if (fromPosition < 0 || toPosition < 0 || fromPosition >= chapters.size() || toPosition >= chapters.size()) {
             return;
