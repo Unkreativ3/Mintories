@@ -21,25 +21,14 @@ public class WidgetBookAdapter extends RecyclerView.Adapter<WidgetBookAdapter.Vi
      * Listener-Interface für das Auswählen eines Fotobuchs zur Widget-Konfiguration.
      */
     public interface OnBookSelectedListener {
-        /**
-         * Wird aufgerufen, wenn ein Fotobuch ausgewählt wurde.
-         *
-         * @param book Das gewählte Fotobuch.
-         */
         void onSelected(PhotoBook book);
     }
 
-    /** Liste aller auswählbaren Fotobücher. */
     private final List<PhotoBook> books;
-
-    /** Callback-Listener bei Buchauswahl. */
     private final OnBookSelectedListener listener;
 
     /**
      * Erstellt eine neue Instanz des WidgetBookAdapters.
-     *
-     * @param books Die Liste der Fotobücher.
-     * @param listener Callback für das Auswahlevent.
      */
     public WidgetBookAdapter(List<PhotoBook> books, OnBookSelectedListener listener) {
         this.books = books;
@@ -48,10 +37,6 @@ public class WidgetBookAdapter extends RecyclerView.Adapter<WidgetBookAdapter.Vi
 
     /**
      * Erstellt ein neues ViewHolder-Objekt für einen Listeneintrag.
-     *
-     * @param parent Das Eltern-ViewGroup.
-     * @param viewType Der ViewType des Eintrags.
-     * @return Ein neues {@link ViewHolder}-Objekt.
      */
     @NonNull
     @Override
@@ -62,9 +47,6 @@ public class WidgetBookAdapter extends RecyclerView.Adapter<WidgetBookAdapter.Vi
 
     /**
      * Bindet die Daten eines Fotobuchs an das ViewHolder-Layout.
-     *
-     * @param holder Der ViewHolder.
-     * @param position Die Position im Datenbestand.
      */
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
@@ -75,8 +57,6 @@ public class WidgetBookAdapter extends RecyclerView.Adapter<WidgetBookAdapter.Vi
 
     /**
      * Liefert die Gesamtzahl auswählbarer Fotobücher.
-     *
-     * @return Anzahl der Einträge.
      */
     @Override
     public int getItemCount() {

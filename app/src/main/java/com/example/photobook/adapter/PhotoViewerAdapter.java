@@ -19,33 +19,22 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.photobook.R;
 import com.example.photobook.model.Photo;
+import com.example.photobook.util.MediaUtils;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
- * ViewPager2-Adapter für die Vollbild-Anzeige und Galerie-Wiedergabe von Fotos und Videos in PhotoViewerActivity.
+ * Adapter für die Vollbild-Anzeige und Galerie-Wiedergabe von Fotos und Videos in PhotoViewerActivity.
  * Unterstützt zoombare Bilder sowie Videowiedergabe mit Seekbar-Zeitleiste, Mute-Funktion und Steuerungselementen.
  */
 public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-
-    /** ViewType für Standard-Fotos. */
     public static final int TYPE_PHOTO = 0;
-
-    /** ViewType für Videoinhalte. */
     public static final int TYPE_VIDEO = 1;
-
-    /** Anwendungskontext. */
     private final Context context;
-
-    /** Liste aller darzustellenden Medien. */
     private final List<Photo> photos;
 
     /**
      * Erstellt eine neue Instanz des PhotoViewerAdapters.
-     *
-     * @param context Anwendungskontext.
-     * @param photos Liste aller anzuzeigenden Medien.
      */
     public PhotoViewerAdapter(Context context, List<Photo> photos) {
         this.context = context;
@@ -54,9 +43,6 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     /**
      * Ermittelt den ViewType für ein Anzeigeelement (Foto vs. Video).
-     *
-     * @param position Position in der Medienliste.
-     * @return {@link #TYPE_VIDEO} bei Videos, sonst {@link #TYPE_PHOTO}.
      */
     @Override
     public int getItemViewType(int position) {
@@ -66,10 +52,6 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     /**
      * Erstellt den passenden ViewHolder für ein Foto oder Video.
-     *
-     * @param parent Das Eltern-ViewGroup.
-     * @param viewType Der ViewType des Eintrags.
-     * @return {@link PhotoViewHolder} oder {@link VideoViewHolder}.
      */
     @NonNull
     @Override
@@ -86,9 +68,6 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     /**
      * Bindet ein Foto oder Video an das jeweilige ViewHolder-Layout.
      * Konfiguriert bei Videos die SeekBar, Mute-Toggle, Zeitanzeigen und Handler für den Wiedergabefortschritt.
-     *
-     * @param holder Der ViewHolder.
-     * @param position Die Position in der Medienliste.
      */
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
@@ -118,7 +97,7 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                     if (videoHolder.videoView != null && videoHolder.videoView.isPlaying()) {
                         int pos = videoHolder.videoView.getCurrentPosition();
                         videoHolder.seekBarVideo.setProgress(pos);
-                        videoHolder.txtCurrentTime.setText(formatDuration(pos));
+                        videoHolder.txtCurrentTime.setText(MediaUtils.formatDuration(pos));
                         videoHolder.handler.postDelayed(this, 250);
                     }
                 }
@@ -128,7 +107,7 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                 videoHolder.mediaPlayer = mp;
                 int duration = videoHolder.videoView.getDuration();
                 videoHolder.seekBarVideo.setMax(duration);
-                videoHolder.txtTotalTime.setText(formatDuration(duration));
+                videoHolder.txtTotalTime.setText(MediaUtils.formatDuration(duration));
                 videoHolder.txtCurrentTime.setText("0:00");
                 videoHolder.seekBarVideo.setProgress(0);
             });
@@ -138,7 +117,7 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                 public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                     if (fromUser) {
                         videoHolder.videoView.seekTo(progress);
-                        videoHolder.txtCurrentTime.setText(formatDuration(progress));
+                        videoHolder.txtCurrentTime.setText(MediaUtils.formatDuration(progress));
                     }
                 }
 
@@ -191,8 +170,6 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     /**
      * Stoppt die Videowiedergabe und entfernt alle Handler-Runnables, wenn ein ViewHolder recycelt wird.
-     *
-     * @param holder Der zu recycelnde ViewHolder.
      */
     @Override
     public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
@@ -209,24 +186,7 @@ public class PhotoViewerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Formatiert Millisekunden in das Zeitformat MM:SS.
-     *
-     * @param ms Dauer in Millisekunden.
-     * @return Formatisierter Laufzeit-String.
-     */
-    private static String formatDuration(long ms) {
-        if (ms <= 0) return "0:00";
-        long totalSecs = ms / 1000;
-        long mins = totalSecs / 60;
-        long secs = totalSecs % 60;
-        return String.format(Locale.GERMANY, "%d:%02d", mins, secs);
-    }
-
-    /**
-     * Liefert die Gesamtzahl aller Medien.
-     *
-     * @return Anzahl der Elemente.
-     */
+     * Liefert die Gesamtzahl aller Medien.     */
     @Override
     public int getItemCount() {
         return photos != null ? photos.size() : 0;

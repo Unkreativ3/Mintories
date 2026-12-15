@@ -21,15 +21,11 @@ import java.util.List;
  * und ermöglicht die Auswahl des anzuzeigenden Fotobuchs (oder der Favoriten).
  */
 public class PhotoBookWidgetConfigureActivity extends AppCompatActivity {
-
-    /** ID des zu konfigurierenden Android-Widgets. */
     private int appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
 
     /**
      * Initialisiert die Konfigurations-Activity, liest die AppWidgetId aus den Intent-Extras,
      * stellt die Fotobuch-Auswahlliste bereit und speichert die Konfiguration in den SharedPreferences.
-     *
-     * @param savedInstanceState Gespeicherter Zustand der Activity.
      */
     @Override
     protected void onCreate(Bundle savedInstanceState) {

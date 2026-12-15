@@ -35,9 +35,6 @@ public class PhotoBookWidgetProvider extends AppWidgetProvider {
 
     /**
      * Verarbeitet eingehende Broadcast-Intents für das Widget.
-     *
-     * @param context Der Anwendungskontext.
-     * @param intent Der empfangene Intent.
      */
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -52,13 +49,9 @@ public class PhotoBookWidgetProvider extends AppWidgetProvider {
     }
 
     /**
-     * Wichtigste Lifecycle-Methode des Widgets. Lädt das nächste Medium aus dem Repository,
-     * skaliert das Bild speichereffizient (inSampleSize = 4), korrigiert die EXIF-Rotation
+     * Lifecycle-Methode des Widgets. Lädt das nächste Medium aus dem Repository,
+     * skaliert das Bild speichereffizient, korrigiert die EXIF-Rotation
      * und verknüpft einen PendingIntent zur Navigation in die BookActivity.
-     *
-     * @param context Der Anwendungskontext.
-     * @param appWidgetManager Der AppWidgetManager der Android-Laufzeitumgebung.
-     * @param appWidgetIds IDs aller aktuell auf dem Homescreen platzierten Instanzen dieses Widgets.
      */
     @Override
     public void onUpdate(

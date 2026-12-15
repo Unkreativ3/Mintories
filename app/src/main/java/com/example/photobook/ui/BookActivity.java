@@ -43,7 +43,7 @@ import java.util.List;
 /**
  * Detailansicht eines spezifischen Fotobuchs (BookActivity).
  * Stellt Kapitel und Medien (Fotos & Videos) in einem 3-Spalten-Grid dar,
- * steuert Filter-Chips, Drag & Drop, Erstellung/Löschung von Kapiteln sowie das Zuweisen von Coverbildern.
+ * steuert Filter, Drag & Drop, Erstellung/Löschung von Kapiteln sowie das Zuweisen von Coverbildern.
  */
 public class BookActivity extends AppCompatActivity {
 
@@ -105,10 +105,8 @@ public class BookActivity extends AppCompatActivity {
                     });
 
     /**
-     * Initialisiert die Activity, richtet Toolbar, Filter-Chips, LayoutManager,
+     * Initialisiert die Activity, richtet Toolbar, Filter, LayoutManager,
      * Drag-and-Drop per ItemTouchHelper sowie LiveData-Observer ein.
-     *
-     * @param savedInstanceState Gespeicherter Zustand der Activity.
      */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -408,8 +406,6 @@ public class BookActivity extends AppCompatActivity {
 
     /**
      * Zeigt einen Dialog zum Bearbeiten eines bestehenden Kapitels an.
-     *
-     * @param chapter Das zu bearbeitende Kapitel.
      */
     private void showEditChapterDialog(Chapter chapter) {
         if (chapter.id == 0) return;
@@ -444,8 +440,6 @@ public class BookActivity extends AppCompatActivity {
 
     /**
      * Zeigt einen Bestätigungsdialog zum Löschen eines Kapitels an.
-     *
-     * @param chapter Das zu löschende Kapitel.
      */
     private void showDeleteChapterDialog(Chapter chapter) {
         if (chapter.id == 0) return;

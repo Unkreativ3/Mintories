@@ -33,8 +33,7 @@ public class MainActivity extends AppCompatActivity {
     private String currentSearchText = "";
 
     /**
-     * Initialisiert die Activity, verknüpft UI-Elemente, richtet LiveData-Observer ein
-     * und verbindet Such- sowie Sortierevents.
+     * Initialisiert die Activity, verknüpft UI-Elemente, richtet LiveData-Observer ein und verbindet Such- sowie Sortierevents.
      */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
